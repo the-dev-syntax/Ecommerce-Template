@@ -101,6 +101,12 @@ Operational references:
   the contact page; completed HDH catalogue entries and fixed image case.
 - **Accessibility/UX**: labels and status roles on new forms; documented
   manual a11y/performance checks in `docs/OPERATIONS.md`.
+- **Internal product expiry**: added an optional `expiryDate` on products for
+  perishable items (creams, supplements) while leaving it empty for apparel,
+  watches and other non-expiring goods. It is editable only in the admin
+  product form, stored as a UTC end-of-day date, excluded from every public
+  product query/payload, and evaluated by `lib/product-expiry.ts`
+  (`getProductExpiryStatus` / `isProductExpired`) for internal logic.
 - **Hygiene**: removed commented-out legacy code and imports across pages,
   hooks and server actions (including the dead `VerifyClientToken` block), and
   replaced the untyped `window.debounce` (`as any`) used by the admin product

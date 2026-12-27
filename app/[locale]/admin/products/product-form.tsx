@@ -233,6 +233,32 @@ interface ProductFormUIProps {
           />
         </div>
 
+        <div className='flex flex-col gap-5 md:flex-row'>
+          <FormField
+            control={form.control}
+            name='expiryDate'
+            render={({ field }) => (
+              <FormItem className='w-full'>
+                <FormLabel>{t('Expiry date (optional)')}</FormLabel>
+                <FormControl>
+                  <Input
+                    type='date'
+                    placeholder={t('Select expiry date')}
+                    {...field}
+                    value={field.value ?? ''}
+                  />
+                </FormControl>
+                <FormDescription>
+                  {t(
+                    'Internal only: set for creams and supplements, leave empty otherwise'
+                  )}
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
         <VariantForm form={form} isEdit={type === 'Update'} />
 
         <div className='flex flex-col gap-5 md:flex-row'>

@@ -56,6 +56,10 @@ const productSchema = new Schema<IProduct>(
     },
     // Product-level shipping weight in kg, used when no variant weight exists.
     weight: { type: Number, default: 0, min: 0 },
+    // Internal-only expiry date for perishable products (creams, supplements,
+    // food). null/omitted means expiry does not apply (apparel, watches, etc.).
+    // Never exposed on public storefront queries or payloads.
+    expiryDate: { type: Date, default: null },
     tags: { type: [String], default: ['new arrival'] },
     colors: { type: [String], default: ['White', 'Red', 'Black'] },
     sizes: { type: [String], default: ['60'] },

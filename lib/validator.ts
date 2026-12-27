@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { formatNumberWithDecimal } from './utils'
 import { normalizeSaudiPhone } from './phone'
+import { normalizeExpiryDate } from './product-expiry'
 
 import {
   REFUND_REASONS,
@@ -35,6 +36,18 @@ export const ReviewInputSchema = z.object({
     .max(5, 'Rating must be at most 5'),
 })
 
+
+// Internal-only expiry date. Empty/null means the product does not expire;
+// invalid non-empty values are rejected instead of silently stored as null.
+const OptionalExpiryDate = z.preprocess((value) => {
+  if (value === '' || value === null || value === undefined) return null
+  if (value instanceof Date) return value
+  if (typeof value === 'string') {
+    const parsed = normalizeExpiryDate(value)
+    return parsed ?? value
+  }
+  return value
+}, z.date().nullable().optional())
 
 // product eschema , z.coarse ==>convert.
 export const ProductVariantSchema = z.object({
@@ -78,6 +91,7 @@ export const ProductInputSchema = z.object({
     .optional(),
   // Product-level shipping weight (kg), used when the item has no variant.
   weight: z.coerce.number().nonnegative('Weight must be non-negative').optional(),
+  expiryDate: OptionalExpiryDate,
   tags: z.array(z.string()).default([]),
   sizes: z.array(z.string()).default([]),
   colors: z.array(z.string()).default([]),
@@ -441,6 +455,14 @@ export const ProductInputFormSchema = z.object({
     .nonnegative('low stock threshold must be a non-negative number')
     .optional(),
   weight: z.coerce.number().nonnegative('Weight must be non-negative').optional(),
+  expiryDate: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === '' || normalizeExpiryDate(value) !== null,
+      'Expiry date must be a valid date'
+    )
+    .optional(),
   tags: z.array(z.string()),
   sizes: z.array(z.string()),
   colors: z.array(z.string()),

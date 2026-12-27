@@ -84,6 +84,7 @@ export async function getProductsByTag({
     tags: { $in: [tag] },
     isPublished: true,
   })
+    .select('-expiryDate')
     .sort({ createdAt: 'desc' })
     .limit(clampLimit(limit, 10))
   return JSON.parse(JSON.stringify(products)) as IProduct[]
@@ -92,7 +93,9 @@ export async function getProductsByTag({
 // GET ONE PRODUCT BY SLUG
 export async function getProductBySlug(slug: string): Promise<IProduct | null> {
   await connectToDatabase()
-  const product = await Product.findOne({ slug, isPublished: true })
+  const product = await Product.findOne({ slug, isPublished: true }).select(
+    '-expiryDate'
+  )
   // Missing/unpublished products are a 404, not a server error.
   if (!product) return null
   return JSON.parse(JSON.stringify(product)) as IProduct
@@ -121,6 +124,7 @@ export async function getRelatedProductsByCategory({
     _id: { $ne: productId }, //exclude the current product
   }
   const products = await Product.find(conditions)
+    .select('-expiryDate')
     .sort({ numSales: 'desc' })
     .skip(skipAmount)
     .limit(limit)
@@ -243,6 +247,7 @@ export async function getAllProducts({
     ...ratingFilter, // avgRating: { $gte: Number(rating),
     ...isPublished, // isPublished: true
   })
+    .select('-expiryDate')
     .sort(order)
     .skip(limit * (safePage - 1))
     .limit(limit)
@@ -437,6 +442,7 @@ export async function createProduct(data: IProductInput) {
         price: created.price,
         countInStock: created.countInStock,
         isPublished: created.isPublished,
+        expiryDate: created.expiryDate ?? null,
       },
     })
  
@@ -480,6 +486,7 @@ export async function updateProduct(data: z.infer<typeof ProductUpdateSchema>) {
       listPrice: normalized.listPrice,
       lowStockThreshold: normalized.lowStockThreshold ?? 5,
       weight: normalized.weight ?? 0,
+      expiryDate: normalized.expiryDate ?? null,
       tags: normalized.tags,
       sizes: normalized.sizes,
       colors: normalized.colors,
@@ -631,6 +638,7 @@ export async function updateProduct(data: z.infer<typeof ProductUpdateSchema>) {
         listPrice: existing.listPrice,
         isPublished: existing.isPublished,
         countInStock: existing.countInStock,
+        expiryDate: existing.expiryDate ?? null,
       },
       after: {
         name: update.name,
@@ -639,6 +647,7 @@ export async function updateProduct(data: z.infer<typeof ProductUpdateSchema>) {
         listPrice: update.listPrice,
         isPublished: update.isPublished,
         countInStock: updated.countInStock,
+        expiryDate: update.expiryDate,
       },
     })
 

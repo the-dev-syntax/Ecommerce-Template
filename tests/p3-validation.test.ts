@@ -97,7 +97,7 @@ test('ShippingRateSchema: rejects absurd monetary values', () => {
   )
 })
 
-test('ProductInputSchema: product weight is optional (seed data)', () => {
+test('ProductInputSchema: product weight and expiry date are optional (seed data)', () => {
   const base = {
     name: 'Test product',
     slug: 'test-product',
@@ -122,6 +122,21 @@ test('ProductInputSchema: product weight is optional (seed data)', () => {
   assert.equal(
     ProductInputSchema.safeParse({ ...base, weight: 1.5 }).success,
     true
+  )
+  assert.equal(
+    ProductInputSchema.safeParse({ ...base, expiryDate: '2028-06-30' })
+      .success,
+    true
+  )
+  assert.equal(
+    ProductInputSchema.parse({ ...base, expiryDate: '2028-06-30' })
+      .expiryDate?.toISOString(),
+    '2028-06-30T23:59:59.999Z'
+  )
+  assert.equal(ProductInputSchema.parse({ ...base, expiryDate: '' }).expiryDate, null)
+  assert.equal(
+    ProductInputSchema.safeParse({ ...base, expiryDate: 'not-a-date' }).success,
+    false
   )
 })
 

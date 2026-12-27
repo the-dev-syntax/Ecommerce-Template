@@ -764,6 +764,7 @@ export const productionProductTemplate: IProductInput = {
   countInStock: 0,
   lowStockThreshold: 5,
   weight: 0,
+  expiryDate: null,
   tags: [],
   sizes: ['M'],
   colors: [],

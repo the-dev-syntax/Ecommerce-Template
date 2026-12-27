@@ -6,6 +6,7 @@ import {
   ShippingAddress,
 } from '@/types'
 import { slugify } from './utils'
+import { normalizeExpiryDate } from './product-expiry'
 import { defaultSettings } from './default-settings'
 
 // The development seed uses the same shape as registration plus the fields
@@ -1053,6 +1054,7 @@ const productSeed: IProductInput[] = [
     sizes: ['60', '120'],
     colors: [],
     weight: 0.12,
+    expiryDate: normalizeExpiryDate('2028-06-30'),
     lowStockThreshold: 10,
     taxCategory: 'S',
     exemptionReasonCode: '',
@@ -1113,6 +1115,7 @@ const productSeed: IProductInput[] = [
     sizes: ['90', '180'],
     colors: [],
     weight: 0.2,
+    expiryDate: normalizeExpiryDate('2028-09-30'),
     lowStockThreshold: 8,
     taxCategory: 'S',
     exemptionReasonCode: '',
@@ -1173,6 +1176,7 @@ const productSeed: IProductInput[] = [
     sizes: ['60', '120'],
     colors: [],
     weight: 0.15,
+    expiryDate: normalizeExpiryDate('2028-12-31'),
     lowStockThreshold: 8,
     taxCategory: 'S',
     exemptionReasonCode: '',
@@ -1233,6 +1237,7 @@ const productSeed: IProductInput[] = [
     sizes: ['30', '60'],
     colors: [],
     weight: 0.18,
+    expiryDate: normalizeExpiryDate('2028-03-31'),
     lowStockThreshold: 6,
     taxCategory: 'S',
     exemptionReasonCode: '',

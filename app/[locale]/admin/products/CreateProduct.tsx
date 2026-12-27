@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { IProductInputForm } from '@/types';
 import ProductFormUI from './product-form';
 import { ProductInputFormSchema } from '@/lib/validator';
+import { normalizeExpiryDate } from '@/lib/product-expiry';
 
 
 const defaultValues: IProductInputForm = { 
@@ -22,6 +23,7 @@ const defaultValues: IProductInputForm = {
         countInStock: 0,
         lowStockThreshold: 5,
         weight: 0,
+        expiryDate: '',
         numReviews: 0,
         avgRating: 0,
         numSales: 0,
@@ -50,7 +52,10 @@ export const CreateProductForm = () => {
 
 
   const onSubmit = async (values: IProductInputForm) => {
-        const res = await createProduct(values)
+        const res = await createProduct({
+          ...values,
+          expiryDate: normalizeExpiryDate(values.expiryDate),
+        })
 
         if (!res.success) {
           toast({

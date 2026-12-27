@@ -10,6 +10,7 @@ import ProductFormUI from './product-form';
 import { ProductInputFormSchema } from '@/lib/validator';
 import { IProduct } from '@/lib/db/models/product.model';
 import { useEffect } from 'react';
+import { normalizeExpiryDate, toDateInputValue } from '@/lib/product-expiry';
 
 
 const defaultValues: IProductInputForm = { 
@@ -24,6 +25,7 @@ const defaultValues: IProductInputForm = {
     countInStock: 15,
     lowStockThreshold: 5,
     weight: 0,
+    expiryDate: '',
     numReviews: 0,
     avgRating: 0,
     numSales: 0,
@@ -39,6 +41,17 @@ const defaultValues: IProductInputForm = {
     reviews: [],
  };
 
+const toFormValues = (product: IProduct): IProductInputForm => ({
+  ...defaultValues,
+  ...product,
+  taxCategory: product.taxCategory ?? 'S',
+  exemptionReasonCode: product.exemptionReasonCode ?? '',
+  returnPolicy: product.returnPolicy ?? 'return_and_refund',
+  lowStockThreshold: product.lowStockThreshold ?? 5,
+  expiryDate: toDateInputValue(product.expiryDate),
+  variants: product.variants ?? [],
+})
+
 export const UpdateProductForm = ({    
     product,
     productId,
@@ -52,22 +65,14 @@ export const UpdateProductForm = ({
     const form = useForm<IProductInputForm>({
       // Zod 4 types coerced inputs as `unknown`; the runtime output matches the form.
       resolver: zodResolver(ProductInputFormSchema) as unknown as Resolver<IProductInputForm>,
-      defaultValues: product || defaultValues,
+      defaultValues: product ? toFormValues(product) : defaultValues,
   })
 
   const { reset } = form;
   
     useEffect(() => {
         if (product) {
-        reset({
-          ...defaultValues,
-          ...product,
-          taxCategory: product.taxCategory ?? 'S',
-          exemptionReasonCode: product.exemptionReasonCode ?? '',
-          returnPolicy: product.returnPolicy ?? 'return_and_refund',
-          lowStockThreshold: product.lowStockThreshold ?? 5,
-          variants: product.variants ?? [],
-        });
+        reset(toFormValues(product));
         }
     }, [product, reset]);
 
@@ -80,6 +85,7 @@ export const UpdateProductForm = ({
 
           const res = await updateProduct({
             ...values,
+            expiryDate: normalizeExpiryDate(values.expiryDate),
             _id: productId,
           })
           if (!res.success) {
