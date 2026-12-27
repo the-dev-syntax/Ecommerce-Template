@@ -106,7 +106,13 @@ Operational references:
   watches and other non-expiring goods. It is editable only in the admin
   product form, stored as a UTC end-of-day date, excluded from every public
   product query/payload, and evaluated by `lib/product-expiry.ts`
-  (`getProductExpiryStatus` / `isProductExpired`) for internal logic.
+  (`getProductExpiryStatus` / `isProductExpired` / `getExpiryAlerts`) for
+  internal logic. Admins see expiry badges in the product list, form and edit
+  page, an expiry-alerts table in Inventory, and expiry counts on the
+  dashboard; expired products cannot be published, reserved, priced into an
+  order or kept in the cart. Both the development seed and
+  `lib/production-data.ts` set expiry dates on the skincare and supplement
+  products and leave the gift card non-expiring (`null`).
 - **Hygiene**: removed commented-out legacy code and imports across pages,
   hooks and server actions (including the dead `VerifyClientToken` block), and
   replaced the untyped `window.debounce` (`as any`) used by the admin product

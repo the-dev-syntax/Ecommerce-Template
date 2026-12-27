@@ -61,6 +61,24 @@ test('production data: a filled file passes the readiness guard', () => {
   assert.deepEqual(validateProductionData(readyData()), [])
 })
 
+test('production data: perishable products carry an expiry date', () => {
+  const byName = new Map(
+    productionData.products.map((product) => [product.name, product])
+  )
+  const expected: Record<string, string> = {
+    'HDH Whitening Cream 75ml': '2028-06-30T23:59:59.999Z',
+    'HDH Cleanser': '2028-09-30T23:59:59.999Z',
+    'HDH Repair': '2028-12-31T23:59:59.999Z',
+    'Essential Vital Omega-3 Fish Oil 1000mg': '2028-09-30T23:59:59.999Z',
+    'Essential Vital Magnesium Glycinate': '2028-12-31T23:59:59.999Z',
+    'Essential Vital Multivitamin Gummies': '2028-03-31T23:59:59.999Z',
+  }
+  for (const [name, iso] of Object.entries(expected)) {
+    assert.equal(byName.get(name)?.expiryDate?.toISOString(), iso, name)
+  }
+  assert.equal(byName.get('Essential Vital Gift Card')?.expiryDate, null)
+})
+
 test('production data: duplicate slugs and missing base currency are rejected', () => {
   const data = readyData()
   data.products.push({ ...data.products[0] })

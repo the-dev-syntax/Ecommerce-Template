@@ -212,6 +212,19 @@ export default function OverviewReport({
                   </Link>
                 </div>
               )}
+              {((data.expiryAlertCounts?.expired ?? 0) > 0 ||
+                (data.expiryAlertCounts?.expiringSoon ?? 0) > 0) && (
+                <div>
+                  <Link
+                    className='text-destructive text-xs font-medium'
+                    href='/admin/inventory'
+                  >
+                    {t('Expiry alerts')}: {data.expiryAlertCounts.expired}{' '}
+                    {t('Expired')} · {data.expiryAlertCounts.expiringSoon}{' '}
+                    {t('Expiring soon')}
+                  </Link>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

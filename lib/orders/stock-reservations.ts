@@ -108,6 +108,10 @@ export async function reserveStockForOrder(order: {
 
   const session = await mongoose.connection.startSession()
   let reservation: IStockReservation | null = null
+  const now = new Date()
+  const notExpired = {
+    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }],
+  }
 
   try {
     await session.withTransaction(async () => {
@@ -119,6 +123,7 @@ export async function reserveStockForOrder(order: {
             ? {
                 _id: item.product,
                 countInStock: { $gte: item.quantity },
+                ...notExpired,
                 variants: {
                   $elemMatch: {
                     id: item.variantId,
@@ -129,6 +134,7 @@ export async function reserveStockForOrder(order: {
             : {
                 _id: item.product,
                 countInStock: { $gte: item.quantity },
+                ...notExpired,
               },
           { $inc: stockIncrement(item, -1) },
           { new: true, session }

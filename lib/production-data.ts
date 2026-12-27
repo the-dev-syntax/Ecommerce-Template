@@ -7,6 +7,7 @@ import type {
 } from '@/types'
 import { i18n } from '@/i18n-config'
 import { normalizeSaudiPhone } from './phone'
+import { normalizeExpiryDate } from './product-expiry'
 import { slugify } from './utils'
 
 /**
@@ -261,6 +262,7 @@ const products: IProductInput[] = [
     countInStock: 120,
     lowStockThreshold: 10,
     weight: 0.12,
+    expiryDate: normalizeExpiryDate('2028-06-30'),
     tags: ['new-arrival', 'featured'],
     sizes: [],
     colors: [],
@@ -293,6 +295,7 @@ const products: IProductInput[] = [
     countInStock: 90,
     lowStockThreshold: 10,
     weight: 0.15,
+    expiryDate: normalizeExpiryDate('2028-09-30'),
     tags: ['new-arrival'],
     sizes: [],
     colors: [],
@@ -325,6 +328,7 @@ const products: IProductInput[] = [
     countInStock: 75,
     lowStockThreshold: 10,
     weight: 0.15,
+    expiryDate: normalizeExpiryDate('2028-12-31'),
     tags: ['featured'],
     sizes: [],
     colors: [],
@@ -357,6 +361,7 @@ const products: IProductInput[] = [
     countInStock: 90,
     lowStockThreshold: 8,
     weight: 0.2,
+    expiryDate: normalizeExpiryDate('2028-09-30'),
     tags: ['new-arrival'],
     sizes: ['90', '180'],
     colors: [],
@@ -417,6 +422,7 @@ const products: IProductInput[] = [
     countInStock: 75,
     lowStockThreshold: 8,
     weight: 0.15,
+    expiryDate: normalizeExpiryDate('2028-12-31'),
     tags: ['featured'],
     sizes: ['60', '120'],
     colors: [],
@@ -477,6 +483,7 @@ const products: IProductInput[] = [
     countInStock: 50,
     lowStockThreshold: 6,
     weight: 0.18,
+    expiryDate: normalizeExpiryDate('2028-03-31'),
     tags: ['todays-deal'],
     sizes: ['30', '60'],
     colors: [],
@@ -537,6 +544,7 @@ const products: IProductInput[] = [
     countInStock: 999,
     lowStockThreshold: 0,
     weight: 0.01,
+    expiryDate: null,
     tags: ['featured'],
     sizes: [],
     colors: [],

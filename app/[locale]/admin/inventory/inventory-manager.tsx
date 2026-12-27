@@ -28,18 +28,33 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import { adjustInventory } from '@/lib/actions/inventory.actions'
+import type {
+  ProductExpiryAlertStatus,
+  ProductExpiryStatus,
+} from '@/lib/product-expiry'
 import { formatId } from '@/lib/utils'
 
 type InventoryProduct = {
   _id: string
   name: string
   countInStock: number
+  expiryDate: string
+  expiryStatus: ProductExpiryStatus
   variants: {
     id: string
     sku: string
     label: string
     countInStock: number
   }[]
+}
+
+type ExpiryAlertRow = {
+  productId: string
+  productName: string
+  slug: string
+  expiryDate: string
+  status: ProductExpiryAlertStatus
+  stock: number
 }
 
 type LowStockRow = {
@@ -72,10 +87,12 @@ type AdjustmentRow = {
 export default function InventoryManager({
   products,
   lowStock,
+  expiryAlerts,
   adjustments,
 }: {
   products: InventoryProduct[]
   lowStock: LowStockRow[]
+  expiryAlerts: ExpiryAlertRow[]
   adjustments: AdjustmentRow[]
 }) {
   const t = useTranslations()
@@ -143,6 +160,27 @@ export default function InventoryManager({
                 </SelectContent>
               </Select>
             </div>
+
+            {selectedProduct &&
+              selectedProduct.expiryStatus !== 'not_applicable' && (
+                <div className='flex flex-wrap items-center gap-2 text-sm'>
+                  <span className='text-muted-foreground'>
+                    {t('Expiry date')}:
+                  </span>
+                  <span>{selectedProduct.expiryDate || '—'}</span>
+                  {selectedProduct.expiryStatus === 'expired' && (
+                    <Badge variant='destructive'>{t('Expired')}</Badge>
+                  )}
+                  {selectedProduct.expiryStatus === 'expiring_soon' && (
+                    <Badge
+                      variant='outline'
+                      className='border-amber-500 text-amber-600 dark:text-amber-400'
+                    >
+                      {t('Expiring soon')}
+                    </Badge>
+                  )}
+                </div>
+              )}
 
             <div className='space-y-1'>
               <Label>{t('Variant')}</Label>
@@ -284,6 +322,82 @@ export default function InventoryManager({
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            {t('Expiry alerts')} ({expiryAlerts.length})
+          </CardTitle>
+        </CardHeader>
+        <CardContent className='overflow-x-auto'>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('Product')}</TableHead>
+                <TableHead>{t('Expiry date')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead className='text-end'>{t('Stock')}</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {expiryAlerts.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className='text-muted-foreground'>
+                    {t('No expiring or expired products')}
+                  </TableCell>
+                </TableRow>
+              )}
+              {expiryAlerts.map((row) => (
+                <TableRow key={row.productId}>
+                  <TableCell>
+                    <Link
+                      href={`/admin/products/${row.productId}`}
+                      className='underline'
+                    >
+                      {row.productName}
+                    </Link>
+                  </TableCell>
+                  <TableCell>{row.expiryDate}</TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        row.status === 'expired' ? 'destructive' : 'outline'
+                      }
+                      className={
+                        row.status === 'expiring_soon'
+                          ? 'border-amber-500 text-amber-600 dark:text-amber-400'
+                          : undefined
+                      }
+                    >
+                      {row.status === 'expired'
+                        ? t('Expired')
+                        : t('Expiring soon')}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className='text-end'>
+                    <Badge variant={row.stock === 0 ? 'destructive' : 'secondary'}>
+                      {row.stock}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      onClick={() => {
+                        setProductId(row.productId)
+                        setVariantId('')
+                      }}
+                    >
+                      {t('Adjust')}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

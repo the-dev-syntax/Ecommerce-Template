@@ -19,6 +19,7 @@ import { IProduct } from '@/lib/db/models/product.model'
 import React, { useEffect, useRef, useState, useTransition } from 'react'
 import { Input } from '@/components/ui/input'
 import { formatDateTime, formatId } from '@/lib/utils'
+import { getProductExpiryStatus, toDateInputValue } from '@/lib/product-expiry'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -36,6 +37,37 @@ function isLowStock(product: IProduct) {
   return product.variants?.length
     ? product.variants.some((variant) => variant.countInStock <= threshold)
     : product.countInStock <= threshold
+}
+
+function ProductExpiryCell({
+  expiryDate,
+}: {
+  expiryDate?: Date | string | null
+}) {
+  const t = useTranslations()
+  const status = getProductExpiryStatus(expiryDate)
+  if (status === 'not_applicable') {
+    return <span className='text-muted-foreground'>—</span>
+  }
+  const dateLabel = toDateInputValue(expiryDate)
+  if (status === 'valid') {
+    return <span className='text-sm'>{dateLabel}</span>
+  }
+  return (
+    <div className='flex flex-col items-start gap-1'>
+      <Badge
+        variant={status === 'expired' ? 'destructive' : 'outline'}
+        className={
+          status === 'expiring_soon'
+            ? 'border-amber-500 text-amber-600 dark:text-amber-400'
+            : undefined
+        }
+      >
+        {status === 'expired' ? t('Expired') : t('Expiring soon')}
+      </Badge>
+      <span className='text-muted-foreground text-xs'>{dateLabel}</span>
+    </div>
+  )
 }
 const ProductList = () => {
 
@@ -134,6 +166,7 @@ const ProductList = () => {
                 <TableHead>{t('Stock')}</TableHead>
                 <TableHead>{t('Rating')}</TableHead>
                 <TableHead>{t('Published')}</TableHead>
+                <TableHead>{t('Expiry')}</TableHead>
                 <TableHead>{t('Last Update')}</TableHead>
                 <TableHead className='w-[100px]'>{t('Actions')}</TableHead>
               </TableRow>
@@ -158,6 +191,9 @@ const ProductList = () => {
                   </TableCell>
                   <TableCell>{product.avgRating}</TableCell>
                   <TableCell>{product.isPublished ? t('Yes') : t('No')}</TableCell>
+                  <TableCell>
+                    <ProductExpiryCell expiryDate={product.expiryDate} />
+                  </TableCell>
                   <TableCell>
                     {formatDateTime(product.updatedAt).dateTime}
                   </TableCell>

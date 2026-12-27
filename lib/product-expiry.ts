@@ -2,11 +2,25 @@ import { parseDateParam } from './utils'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+export const EXPIRY_WARNING_DAYS = 30
+
 export type ProductExpiryStatus =
   | 'not_applicable'
   | 'valid'
   | 'expiring_soon'
   | 'expired'
+
+export type ProductExpiryAlertStatus = 'expired' | 'expiring_soon'
+
+export type ProductExpiryAlert<
+  T extends { expiryDate?: Date | string | null } = {
+    expiryDate?: Date | string | null
+  },
+> = {
+  product: T
+  status: ProductExpiryAlertStatus
+  expiryDate: Date
+}
 
 /**
  * Normalize an admin-entered expiry date to a stored Date.
@@ -37,6 +51,14 @@ export function toDateInputValue(value?: Date | string | null): string {
   return normalized ? normalized.toISOString().slice(0, 10) : ''
 }
 
+/** Latest expiry timestamp still considered "expiring soon". */
+export function getExpiryWarningCutoff(
+  now: Date = new Date(),
+  warningDays: number = EXPIRY_WARNING_DAYS
+): Date {
+  return new Date(now.getTime() + warningDays * DAY_MS)
+}
+
 /**
  * Internal-only expiry evaluation. Never render expiry dates on public pages.
  */
@@ -48,10 +70,11 @@ export function getProductExpiryStatus(
   if (!expiry) return 'not_applicable'
   const now = options.now ?? new Date()
   if (expiry.getTime() < now.getTime()) return 'expired'
-  const warningDays = options.warningDays ?? 30
-  if (expiry.getTime() - now.getTime() <= warningDays * DAY_MS) {
-    return 'expiring_soon'
-  }
+  const cutoff = getExpiryWarningCutoff(
+    now,
+    options.warningDays ?? EXPIRY_WARNING_DAYS
+  )
+  if (expiry.getTime() <= cutoff.getTime()) return 'expiring_soon'
   return 'valid'
 }
 
@@ -60,4 +83,46 @@ export function isProductExpired(
   now: Date = new Date()
 ): boolean {
   return getProductExpiryStatus(expiryDate, { now }) === 'expired'
+}
+
+/**
+ * Internal admin helper: collect products that are expired or expiring soon,
+ * with expired items first and earliest expiry first within each group.
+ */
+export function getExpiryAlerts<
+  T extends { expiryDate?: Date | string | null },
+>(
+  products: T[],
+  options: { now?: Date; warningDays?: number } = {}
+): {
+  alerts: ProductExpiryAlert<T>[]
+  expiredCount: number
+  expiringSoonCount: number
+} {
+  const now = options.now ?? new Date()
+  const alerts: ProductExpiryAlert<T>[] = []
+
+  for (const product of products) {
+    const status = getProductExpiryStatus(product.expiryDate, {
+      now,
+      warningDays: options.warningDays,
+    })
+    if (status !== 'expired' && status !== 'expiring_soon') continue
+    const expiryDate = normalizeExpiryDate(product.expiryDate)
+    if (!expiryDate) continue
+    alerts.push({ product, status, expiryDate })
+  }
+
+  alerts.sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'expired' ? -1 : 1
+    return a.expiryDate.getTime() - b.expiryDate.getTime()
+  })
+
+  return {
+    alerts,
+    expiredCount: alerts.filter((alert) => alert.status === 'expired').length,
+    expiringSoonCount: alerts.filter(
+      (alert) => alert.status === 'expiring_soon'
+    ).length,
+  }
 }

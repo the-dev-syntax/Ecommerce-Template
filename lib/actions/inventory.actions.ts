@@ -8,6 +8,12 @@ import { connectToDatabase } from '@/lib/db'
 import InventoryAdjustment from '@/lib/db/models/inventory-adjustment.model'
 import Product from '@/lib/db/models/product.model'
 import { recordInventoryAdjustment } from '@/lib/inventory/adjustments'
+import {
+  getExpiryAlerts,
+  getExpiryWarningCutoff,
+  getProductExpiryStatus,
+  toDateInputValue,
+} from '@/lib/product-expiry'
 import { formatError } from '@/lib/utils'
 import { revalidateAllLocales } from '@/lib/utils-serverOnly'
 
@@ -47,6 +53,7 @@ export async function getInventoryOverview() {
         slug: 1,
         countInStock: 1,
         lowStockThreshold: 1,
+        expiryDate: 1,
         variants: 1,
       }
     )
@@ -93,11 +100,16 @@ export async function getInventoryOverview() {
 
   lowStock.sort((a, b) => a.stock - b.stock || a.productName.localeCompare(b.productName))
 
+  const now = new Date()
+  const { alerts } = getExpiryAlerts(products, { now })
+
   return {
     products: products.map((product) => ({
       _id: String(product._id),
       name: product.name,
       countInStock: product.countInStock,
+      expiryDate: toDateInputValue(product.expiryDate),
+      expiryStatus: getProductExpiryStatus(product.expiryDate, { now }),
       variants: (product.variants ?? []).map((variant) => ({
         id: variant.id,
         sku: variant.sku,
@@ -106,8 +118,28 @@ export async function getInventoryOverview() {
       })),
     })),
     lowStock,
+    expiryAlerts: alerts.map(({ product, status, expiryDate }) => ({
+      productId: String(product._id),
+      productName: product.name,
+      slug: product.slug,
+      expiryDate: toDateInputValue(expiryDate),
+      status,
+      stock: product.countInStock,
+    })),
     adjustments: JSON.parse(JSON.stringify(adjustments)),
   }
+}
+
+export async function getExpiryAlertCounts() {
+  requireAdmin(await auth())
+  await connectToDatabase()
+  const now = new Date()
+  const cutoff = getExpiryWarningCutoff(now)
+  const [expired, expiringSoon] = await Promise.all([
+    Product.countDocuments({ expiryDate: { $ne: null, $lt: now } }),
+    Product.countDocuments({ expiryDate: { $gte: now, $lte: cutoff } }),
+  ])
+  return { expired, expiringSoon }
 }
 
 export async function getLowStockCount() {

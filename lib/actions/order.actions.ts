@@ -38,6 +38,7 @@ import { DateRange } from 'react-day-picker'
 import Product from '../db/models/product.model'
 import User from '../db/models/user.model'
 import { normalizeSaudiPhone } from '../phone'
+import { isProductExpired } from '../product-expiry'
 import { getSetting } from './setting.actions'
 import { revalidateAllLocales } from '../utils-serverOnly'
 import { isAdminOrOwner, requireAdmin, requireVerifiedUser } from '../access'
@@ -67,7 +68,7 @@ import {
 import { getShippingProvider } from '../shipping'
 import { getShippingRates, hasActiveShippingRates } from '../shipping/rates'
 import { CURRENT_TERMS_VERSION } from '../constants'
-import { getLowStockCount } from './inventory.actions'
+import { getExpiryAlertCounts, getLowStockCount } from './inventory.actions'
 import { limitCartPricingByIP } from '../rate-limit'
 import {
   RecoveryRetryError,
@@ -153,7 +154,7 @@ const buildOrderItems = async (clientItems: OrderItem[]) => {
 
   return clientItems.map((item) => {
     const product = productsById.get(item.product)
-    if (!product)
+    if (!product || isProductExpired(product.expiryDate))
       throw new Error(`Product is no longer available: ${item.name || item.product}`)
 
     const quantity = Number(item.quantity)
@@ -269,6 +270,7 @@ export async function getAvailableCartItemIds(items: OrderItem[]) {
   const products = await Product.find({
     _id: { $in: productIds },
     isPublished: true,
+    $or: [{ expiryDate: null }, { expiryDate: { $gte: new Date() } }],
   })
     .select({ _id: 1, variants: 1 })
     .lean()
@@ -1439,12 +1441,14 @@ export async function getOrderSummary(date: DateRange) {
     .sort({ createdAt: 'desc' })
     .limit(pageSize)
   const lowStockCount = await getLowStockCount()
+  const expiryAlertCounts = await getExpiryAlertCounts()
   return {
     ordersCount,
     productsCount,
     usersCount,
     totalSales,
     lowStockCount,
+    expiryAlertCounts,
     monthlySales: JSON.parse(JSON.stringify(monthlySales)),
     salesChartData: JSON.parse(JSON.stringify(await getSalesChartData(date))),
     topSalesCategories: JSON.parse(JSON.stringify(topSalesCategories)),

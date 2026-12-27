@@ -6,6 +6,7 @@ import StockReservation from '@/lib/db/models/stock-reservation.model'
 import { clampLimit, clampPage, escapeRegExp, formatError } from '../utils'
 import { ProductInputSchema, ProductUpdateSchema } from '../validator'
 import { normalizeProductVariants } from '../product-variants'
+import { isProductExpired } from '../product-expiry'
 import { DEFAULT_PRODUCT_SORT, PRODUCT_SORT_QUERY } from '../constants'
 import { recordInventoryAdjustment } from '@/lib/inventory/adjustments'
 import { IProductInput } from '@/types'
@@ -429,6 +430,8 @@ export async function createProduct(data: IProductInput) {
     await connectToDatabase()
 
     const product = ProductInputSchema.parse(data)
+    if (product.isPublished && isProductExpired(product.expiryDate))
+      throw new Error('Cannot publish an expired product')
     const created = await Product.create(normalizeProductVariants(product))
 
     await logAdminAudit({
@@ -467,6 +470,8 @@ export async function updateProduct(data: z.infer<typeof ProductUpdateSchema>) {
     await connectToDatabase()
 
     const product = ProductUpdateSchema.parse(data)
+    if (product.isPublished && isProductExpired(product.expiryDate))
+      throw new Error('Cannot publish an expired product')
     const existing = await Product.findById(product._id)
     if (!existing) throw new Error('Product not found')
 

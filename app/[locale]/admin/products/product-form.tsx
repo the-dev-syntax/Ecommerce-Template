@@ -28,6 +28,7 @@ import {
 import { slugify } from '@/lib/utils'
 import { IProductInputForm } from '@/types'
 import { useTranslations } from 'next-intl'
+import { getProductExpiryStatus } from '@/lib/product-expiry'
 import VariantForm from './variant-form'
 
 
@@ -44,6 +45,8 @@ interface ProductFormUIProps {
 
   const images = form.watch('images')
   const taxCategory = form.watch('taxCategory') ?? 'S'
+  const expiryDate = form.watch('expiryDate')
+  const expiryStatus = getProductExpiryStatus(expiryDate)
   
   const t = useTranslations()
   return (
@@ -253,6 +256,16 @@ interface ProductFormUIProps {
                     'Internal only: set for creams and supplements, leave empty otherwise'
                   )}
                 </FormDescription>
+                {expiryStatus === 'expired' && (
+                  <p className='text-destructive text-sm font-medium'>
+                    {t('This product has expired')}
+                  </p>
+                )}
+                {expiryStatus === 'expiring_soon' && (
+                  <p className='text-sm font-medium text-amber-600 dark:text-amber-400'>
+                    {t('Expiring soon')}
+                  </p>
+                )}
                 <FormMessage />
               </FormItem>
             )}
