@@ -6,7 +6,7 @@ import productionData, {
   productionProductTemplate,
   productionWebPageTemplate,
   validateProductionData,
-} from '../lib/production-data'
+} from '../lib/real-production-naqaa'
 
 // Replace every placeholder so the fixture resembles a filled production file.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,7 +61,8 @@ test('production data: a filled file passes the readiness guard', () => {
   assert.deepEqual(validateProductionData(readyData()), [])
 })
 
-test('production data: perishable products carry an expiry date', () => {
+test('production data: catalogue is the Naqaa products plus the three HDH products', () => {
+  assert.equal(productionData.products.length, 124)
   const byName = new Map(
     productionData.products.map((product) => [product.name, product])
   )
@@ -69,14 +70,14 @@ test('production data: perishable products carry an expiry date', () => {
     'HDH Whitening Cream 75ml': '2028-06-30T23:59:59.999Z',
     'HDH Cleanser': '2028-09-30T23:59:59.999Z',
     'HDH Repair': '2028-12-31T23:59:59.999Z',
-    'Essential Vital Omega-3 Fish Oil 1000mg': '2028-09-30T23:59:59.999Z',
-    'Essential Vital Magnesium Glycinate': '2028-12-31T23:59:59.999Z',
-    'Essential Vital Multivitamin Gummies': '2028-03-31T23:59:59.999Z',
   }
   for (const [name, iso] of Object.entries(expected)) {
     assert.equal(byName.get(name)?.expiryDate?.toISOString(), iso, name)
   }
-  assert.equal(byName.get('Essential Vital Gift Card')?.expiryDate, null)
+  assert.deepEqual(byName.get('HDH Repair')?.images, [
+    '/images/HDH-repair-nobg.png',
+    '/images/HDH-repair-2.JPG',
+  ])
 })
 
 test('production data: duplicate slugs and missing base currency are rejected', () => {

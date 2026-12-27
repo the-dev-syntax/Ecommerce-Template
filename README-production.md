@@ -59,7 +59,7 @@ These are present and covered by automated tests or code review. They still need
 
 ### 1.2 Production data and settings
 
-- [x] **PR-04 — Fill `lib/production-data.ts`.** Done: real business data + catalogue + legal pages; `npm run check:production-data` passes.
+- [x] **PR-04 — Fill `lib/real-production-naqaa.ts`.** Done: real business data + Naqaa/HDH catalogue + legal pages; `npm run check:production-data` passes.
   - Store identity: name, slogan, description, keywords, URL, logo, email, phone, address, copyright, author.
   - Brand: dark logo, favicon, email logo, primary/accent colours, font.
   - Seller/legal: legal name (EN/AR), 15-digit VAT number, CR number, national address, street, building number, district, city, postal code, seller email/phone.
@@ -403,7 +403,7 @@ This list is intentionally separate from the feature/bug work. These are leftove
 - [x] **CL-10 — Keep test-only providers out of production.** Confirm the `mock` payment provider and `/api/webhooks/payments/mock` are unreachable in production.
 - [x] **CL-11 — Remove legacy payment paths.** Confirm no `charge.succeeded` handler, no legacy PayPal capture overwrite and no old Moyasar reconciliation branch remains.
 - [x] **CL-12 — Remove comments that mention demo credentials or internal hostnames.** Including `totalena#1And4`, `admin@example.com`, `ev-web-zeta.vercel.app` and any old localhost URLs.
-- [x] **CL-13 — Re-run the dead-code scan** (`rg "TODO|FIXME|HACK|console\\.log|@ts-ignore|as any"`) and resolve or justify each hit. Remaining hits are intentional: `TODO:` placeholders in `lib/production-data.ts` are the guarded pre-seed template (`PLACEHOLDER_PATTERN` / `check:production-data`), `console.log` calls are CLI output in migration/verification scripts and the seed script only, and explanatory code comments are kept.
+- [x] **CL-13 — Re-run the dead-code scan** (`rg "TODO|FIXME|HACK|console\\.log|@ts-ignore|as any"`) and resolve or justify each hit. Remaining hits are intentional: `TODO:` placeholders in `lib/real-production-naqaa.ts` are the guarded pre-seed template (`PLACEHOLDER_PATTERN` / `check:production-data`), `console.log` calls are CLI output in migration/verification scripts and the seed script only, and explanatory code comments are kept.
 
 ### 6.3 Data cleanup
 

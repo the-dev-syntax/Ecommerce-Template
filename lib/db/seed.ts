@@ -1,7 +1,7 @@
 import developmentData from '@/lib/data'
 import productionData, {
   assertProductionDataReady,
-} from '@/lib/production-data'
+} from '@/lib/real-production-naqaa'
 import { connectToDatabase } from '.'
 import Product from './models/product.model'
 import { cwd } from 'process'
@@ -27,7 +27,7 @@ import { normalizeProductVariants } from '../product-variants'
 loadEnvConfig(cwd())
 
 // `npm run seed` uses the made-up development catalogue. `seed:production`
-// uses the real production-data.ts file and never creates demo orders/reviews.
+// uses the real-production-naqaa.ts catalogue and never creates demo orders/reviews.
 const useProduction = process.argv.includes('--production')
 const data = useProduction ? productionData : developmentData
 

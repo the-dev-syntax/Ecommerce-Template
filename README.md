@@ -110,9 +110,10 @@ Operational references:
   internal logic. Admins see expiry badges in the product list, form and edit
   page, an expiry-alerts table in Inventory, and expiry counts on the
   dashboard; expired products cannot be published, reserved, priced into an
-  order or kept in the cart. Both the development seed and
-  `lib/production-data.ts` set expiry dates on the skincare and supplement
-  products and leave the gift card non-expiring (`null`).
+  order or kept in the cart. The production catalogue in
+  `lib/real-production-naqaa.ts` (121 Naqaa products + 3 HDH skincare
+  products) sets expiry dates where applicable; the development seed keeps its
+  own dates.
 - **Hygiene**: removed commented-out legacy code and imports across pages,
   hooks and server actions (including the dead `VerifyClientToken` block), and
   replaced the untyped `window.debounce` (`as any`) used by the admin product
