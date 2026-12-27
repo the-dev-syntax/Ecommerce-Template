@@ -21,6 +21,7 @@
     "test": "tsx --test \"tests/**/*.test.ts\"",
     "check:production": "npx tsx ./scripts/check-production-env.ts",
     "check:production-data": "npx tsx ./scripts/check-production-data.ts",
+    "sync:production-catalogue": "npx tsx ./scripts/sync-production-catalogue.ts",
     "check:seed-data": "npx tsx ./scripts/check-seed-data.ts",
     "check:client-bundle": "node scripts/check-client-bundle.mjs",
     "dev": "next dev --turbopack",

@@ -60,6 +60,7 @@ These are present and covered by automated tests or code review. They still need
 ### 1.2 Production data and settings
 
 - [x] **PR-04 — Fill `lib/real-production-naqaa.ts`.** Done: real business data + Naqaa/HDH catalogue + legal pages; `npm run check:production-data` passes.
+  - Existing non-empty databases: do **not** run `seed:production` (it requires an empty database and wipes data). Run `npm run sync:production-catalogue` instead; it upserts the 124 catalogue products by slug, preserves orders/users/reviews, and unpublishes products that are no longer in the catalogue. Use `-- --dry-run` to preview.
   - Store identity: name, slogan, description, keywords, URL, logo, email, phone, address, copyright, author.
   - Brand: dark logo, favicon, email logo, primary/accent colours, font.
   - Seller/legal: legal name (EN/AR), 15-digit VAT number, CR number, national address, street, building number, district, city, postal code, seller email/phone.
