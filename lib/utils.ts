@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import qs from 'query-string'
@@ -133,7 +134,7 @@ export const formatError = (error: any): string => {
       // Do not log the error object: driver errors and validation payloads can
       // contain customer emails, addresses or query values. The name is enough
       // to correlate the failure without storing PII.
-      console.error(
+      logger.error(
         'Unhandled action error:',
         error instanceof Error ? error.name : 'Unknown error'
       )

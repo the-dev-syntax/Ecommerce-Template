@@ -5,6 +5,10 @@ import React from 'react'
 import { getTranslations } from 'next-intl/server'
 import { getSetting } from '@/lib/actions/setting.actions'
 
+export const metadata = {
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
+}
+
 export default async function CheckoutLayout({
   children,
 }: {

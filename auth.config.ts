@@ -24,11 +24,7 @@ export default {
         if (await isSessionRevoked(token.sid)) return null
         return token
     },
-    async session({ session, token, trigger }) { // user  only strategy DB  
-        // console.log('CONFIG: 1.from async session config: session =>', session);
-        // console.log('CONFIG: 2.from async session config: token =>', token);
-        // console.log('CONFIG: 3.from async session config: trigger =>', trigger);
-        
+    async session({ session, token }) { // user  only strategy DB  
         session  = {
             ...session,         
             user : {            
@@ -38,30 +34,10 @@ export default {
               image: token.picture ?? "",
               name: token.name ?? "",
               email: token.email ?? "",
+              twoFactorEnabled: Boolean(token.twoFactorEnabled),
             }
           }        
-        // console.log('CONFIG: 3.from async session config: session  sssssssssssssssssssssssssss=>', session);
         return session;
     },
   },
 } satisfies NextAuthConfig
-
-/*
-? CONFIG: 1.from async session config: session => { user: { name: 'John', email: 'admin@example.com', image: undefined }, expires: '2025-10-02T12:23:34.360Z' }
-CONFIG: 2.from async session config: token => { name: 'John', email: 'admin@example.com', sub: '68b48faa0c6f97b064404092', 
-kvKey: 'Custom-auth:user:68b48faa0c6f97b064404092', iat: 1756815813, exp: 1759407813, jti: '93b18394-9bad-4ca8-bf30-90744bd83f0c', 
-id: '68b48faa0c6f97b064404092', role: 'admin', emailVerified: '2025-07-30T00:00:00.000Z' } 
-? CONFIG: 3.from async session config: session sssssssssssssssssssssssssss=> 
-?  { 
-?    user: {
-?      name: 'John', 
-?      email: 'admin@example.com', 
-?      image: undefined, 
-?      id: '68b48faa0c6f97b064404092', 
-?      role: 'admin', 
-?      emailVerified: 
-?      '2025-07-30T00:00:00.000Z' 
-?    }, 
-?      expires: '2025-10-02T12:23:34.360Z' 
-?  }
-*/

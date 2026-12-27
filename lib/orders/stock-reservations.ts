@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import mongoose from 'mongoose'
 
 import StockReservation, {
@@ -310,10 +311,33 @@ export async function releaseExpiredReservations() {
           { $set: { status: 'released' } },
           { session }
         )
+        // Close the abandoned pending order so it frees the open-order unique
+        // index slot for the customer's next checkout attempt.
+        if (order && !order.isPaid && order.status === 'pending_payment') {
+          await Order.updateOne(
+            { _id: order._id, isPaid: { $ne: true } },
+            {
+              $set: {
+                status: 'cancelled',
+                isCancelled: true,
+                cancelledAt: new Date(),
+                cancelReason: 'Payment window expired',
+              },
+              $push: {
+                statusHistory: {
+                  status: 'cancelled',
+                  at: new Date(),
+                  note: 'Stock reservation expired before payment',
+                },
+              },
+            },
+            { session }
+          )
+        }
         committed = true
       })
     } catch (error) {
-      console.error(
+      logger.error(
         `Failed to release expired reservation ${String(candidate._id)}:`,
         error
       )
@@ -329,7 +353,7 @@ export async function releaseExpiredReservations() {
       )
       releasedCount += 1
     } else if (skippedPaid) {
-      console.info(`Skipped expiry for paid order ${candidate.orderId}`)
+      logger.info(`Skipped expiry for paid order ${candidate.orderId}`)
     }
   }
 

@@ -1,4 +1,3 @@
-// import { SessionProvider } from 'next-auth/react'
 import { auth } from '@/auth'
 import { Link } from '@/i18n/routing'
 import { Card, CardContent } from '@/components/ui/card'
@@ -23,7 +22,6 @@ export default async function ProfilePage() {
 
   return (
     <div className='mb-24'>
-      {/* <SessionProvider session={session}> */}
         <div className='flex gap-2 '>
           <Link href='/account'>{t('YourAccount')}</Link>
           <span>›</span>
@@ -81,6 +79,40 @@ export default async function ProfilePage() {
           <Separator />
           <CardContent className='p-4 flex justify-between flex-wrap gap-4'>
             <div>
+              <h3 className='font-bold'>{t('TwoFactorAuthentication')}</h3>
+              <p className='text-sm text-muted-foreground'>
+                {session?.user.twoFactorEnabled
+                  ? t('TwoFactorEnabled')
+                  : t('TwoFactorSetupDescription')}
+              </p>
+            </div>
+            <div>
+              <Link href='/account/manage/security'>
+                <Button className='rounded-full w-32' variant='outline'>
+                  {t('Manage')}
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+          <Separator />
+          <CardContent className='p-4 flex justify-between flex-wrap gap-4'>
+            <div>
+              <h3 className='font-bold'>{t('Privacy and Data')}</h3>
+              <p className='text-sm text-muted-foreground'>
+                {t('ExportOrDeleteAccount')}
+              </p>
+            </div>
+            <div>
+              <Link href='/account/manage/privacy'>
+                <Button className='rounded-full w-32' variant='outline'>
+                  {t('Manage')}
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+          <Separator />
+          <CardContent className='p-4 flex justify-between flex-wrap gap-4'>
+            <div>
               <h3 className='font-bold'>{t('Sessions')}</h3>
               <p className='text-sm text-muted-foreground'>
                 {t('SignOutEverywhereDescription')}
@@ -91,7 +123,6 @@ export default async function ProfilePage() {
             </div>
           </CardContent>
         </Card>
-      {/* </SessionProvider> */}
     </div>
   )
 }

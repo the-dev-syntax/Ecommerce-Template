@@ -1,7 +1,9 @@
+import { logger } from '@/lib/logger'
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { retryPendingPaymentRecoveries } from '@/lib/orders/payment-recovery'
+import { reconcilePayPalPayments } from '@/lib/orders/paypal-reconciliation'
 
 function timingSafeEqual(a: string, b: string) {
   const left = Buffer.from(a)
@@ -27,8 +29,19 @@ export async function GET(req: NextRequest) {
   }
 
   const results = await retryPendingPaymentRecoveries()
+  let paypalResults: Awaited<ReturnType<typeof reconcilePayPalPayments>> = []
+  try {
+    paypalResults = await reconcilePayPalPayments()
+  } catch (error) {
+    logger.error(
+      'PayPal reconciliation failed:',
+      error instanceof Error ? error.name : 'Unknown error'
+    )
+  }
   return NextResponse.json({
     retried: results.length,
     results,
+    paypalReconciled: paypalResults.length,
+    paypalResults,
   })
 }

@@ -10,7 +10,14 @@ function csvCell(value: string | number | undefined) {
 
 export async function GET(req: NextRequest) {
   try {
-    requireAdmin(await auth())
+    const session = await auth()
+    requireAdmin(session)
+    if (!session?.user?.twoFactorEnabled) {
+      return NextResponse.json(
+        { error: 'Two-factor authentication is required' },
+        { status: 403 }
+      )
+    }
   } catch {
     return NextResponse.json({ error: 'Admin permission required' }, { status: 403 })
   }

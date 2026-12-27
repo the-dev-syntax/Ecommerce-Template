@@ -74,6 +74,9 @@ export interface IOrder extends Omit<Document, '_id'>, IOrderInput {
   recoveryNotifiedAt?: Date
   // Server-computed idempotency key for order creation (see createOrderFromCart).
   cartFingerprint?: string
+  // Terms/privacy acceptance evidence captured when the order is placed.
+  termsAcceptedAt?: Date
+  termsVersion?: string
 }
 
 export type OrderWithUser = Omit<IOrder, 'user'> & {
@@ -255,6 +258,8 @@ const orderSchema = new Schema<IOrder>(
     recoveryNotifiedAt: { type: Date },
     createdAt: { type: Date, default: Date.now },
     cartFingerprint: { type: String, index: true },
+    termsAcceptedAt: { type: Date, default: null },
+    termsVersion: { type: String, default: null },
   },
   {
     timestamps: true,
@@ -265,6 +270,20 @@ const orderSchema = new Schema<IOrder>(
 orderSchema.index({ user: 1, createdAt: -1 })
 orderSchema.index({ createdAt: -1 })
 orderSchema.index({ user: 1, cartFingerprint: 1, status: 1, createdAt: -1 })
+// At most one open (pending payment) order per customer + cart fingerprint.
+// The partial filter keeps historical/cancelled/paid orders out of the index
+// so a customer can order the same basket again later.
+orderSchema.index(
+  { user: 1, cartFingerprint: 1 },
+  {
+    unique: true,
+    name: 'open_order_cart_unique',
+    partialFilterExpression: {
+      status: 'pending_payment',
+      cartFingerprint: { $type: 'string' },
+    },
+  }
+)
 // Recovery cron: find stale pending/processing refunds.
 orderSchema.index({
   recoveryRefundStatus: 1,

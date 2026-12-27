@@ -31,6 +31,7 @@ import { Suspense } from 'react'
 const signInDefaultValues = {
   email: '',
   password: '',
+  totp: '',
 }
 
 function VerificationMessage( {isVerified} : {isVerified: boolean} ) {
@@ -68,6 +69,7 @@ export default function CredentialsSignInForm() {
       await signInWithCredentials({   // auth authentication with DB , +token +session
         email: data.email,
         password: data.password,
+        totp: data.totp,
       })
       toast({
         title: 'success',
@@ -122,6 +124,24 @@ export default function CredentialsSignInForm() {
                     <Input
                       type='password'
                       placeholder='Enter password'
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={control}
+              name='totp'
+              render={({ field }) => (
+                <FormItem className='w-full'>
+                  <FormLabel>{t('AuthenticationCode')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder={t('AuthenticationCodeIfEnabled')}
+                      autoComplete='one-time-code'
                       {...field}
                     />
                   </FormControl>

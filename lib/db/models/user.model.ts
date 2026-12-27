@@ -30,6 +30,17 @@ export interface IUser extends Omit<Document, '_id'>, IUserInput {
   phoneOtpId?: string | null;
   phoneOtpPhone?: string | null;
   phoneOtpExpires?: Date | null;
+  // Two-factor authentication (admin launch requirement; available to all).
+  twoFactorEnabled?: boolean;
+  twoFactorSecret?: string | null;
+  twoFactorPendingSecret?: string | null;
+  twoFactorRecoveryCodes?: string[];
+  // Terms/privacy acceptance evidence captured at sign-up.
+  termsAcceptedAt?: Date | null;
+  termsVersion?: string | null;
+  // Set when a customer closes their account. The profile is anonymized while
+  // order/invoice records are retained for statutory tax retention.
+  accountDeletedAt?: Date | null;
 }
 
 // 2. Interface for statics
@@ -95,6 +106,13 @@ const UserSchema = new Schema<IUser, IUserModel>({
   phoneOtpId: { type: String, default: null, select: false },
   phoneOtpPhone: { type: String, default: null, select: false },
   phoneOtpExpires: { type: Date, default: null, select: false },
+  twoFactorEnabled: { type: Boolean, default: false },
+  twoFactorSecret: { type: String, default: null, select: false },
+  twoFactorPendingSecret: { type: String, default: null, select: false },
+  twoFactorRecoveryCodes: { type: [String], default: [], select: false },
+  termsAcceptedAt: { type: Date, default: null },
+  termsVersion: { type: String, default: null },
+  accountDeletedAt: { type: Date, default: null },
 }, { timestamps: true });
 
 // Case-insensitive uniqueness. The legacy field-level unique index is
@@ -140,6 +158,7 @@ UserSchema.statics.authenticate = async function (
     email: user.email,
     role: user.role,
     emailVerified: user.emailVerified,
+    twoFactorEnabled: Boolean(user.twoFactorEnabled),
   };
 };
 

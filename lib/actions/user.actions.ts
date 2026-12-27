@@ -1,4 +1,5 @@
 'use server'
+import { logger } from '@/lib/logger'
 import bcrypt from 'bcryptjs'
 import { auth, signIn, signOut } from '@/auth'
 import { IChangePassword, IRequestPasswordReset, IResetPassword, IUserEmail, IUserName, IUserSignIn, IUserSignUp, IUserUpdate, VerificationPropsType } from '@/types'
@@ -13,8 +14,8 @@ import { sendPasswordResetEmail, sendVerificationEmail } from '@/emails'
 import { incrementIPEmailTokenAttempt, resetIPAttempt, checkAndSetEmailRateLimit, limitAuthActionsByIP, limitPasswordResetRequests, limitPasswordResetConfirm } from '@/lib/rate-limit';
 import crypto from 'crypto';
 import { revalidateAllLocales } from '../utils-serverOnly'
-import { EMAIL_EXPIRATION_TIME, MAX_OTP_ATTEMPTS, OTP_LOCKOUT_TIME, PASSWORD_RESET_EXPIRATION_TIME } from '../constants'
-// import { getToken } from 'next-auth/jwt';
+import { EMAIL_EXPIRATION_TIME, MAX_OTP_ATTEMPTS, OTP_LOCKOUT_TIME, PASSWORD_RESET_EXPIRATION_TIME, CURRENT_TERMS_VERSION } from '../constants'
+import { logAdminAudit } from '../audit'
 
 
 
@@ -49,6 +50,7 @@ export async function registerUser(userSignUp: IUserSignUp) {
     email: normalizedEmail,
     password: userSignUp.password,
     confirmPassword: userSignUp.confirmPassword,
+    termsAccepted: userSignUp.termsAccepted,
   })
 
   if (user.password !== user.confirmPassword) {
@@ -93,7 +95,7 @@ export async function registerUser(userSignUp: IUserSignUp) {
         } catch (error) {
           // Never turn a mail/limiter failure into an account-existence oracle,
           // and never log the recipient address or error payload.
-          console.error(
+          logger.error(
             'Unable to resend verification email:',
             error instanceof Error ? error.name : 'Unknown error'
           )
@@ -116,6 +118,8 @@ export async function registerUser(userSignUp: IUserSignUp) {
       emailVerified: null,
       verificationToken: hashedOtp,
       verificationTokenExpires: new Date(Date.now() + EMAIL_EXPIRATION_TIME),
+      termsAcceptedAt: userSignUp.termsAccepted ? new Date() : null,
+      termsVersion: userSignUp.termsAccepted ? CURRENT_TERMS_VERSION : null,
     })
 
     const verificationProps: VerificationPropsType = {
@@ -154,8 +158,6 @@ export async function updateUserName(user: IUserName) {
    
     if (!updatedUser) throw new Error('User not found')
 
-    // currentUser.name = userName.name
-    // const updatedUser = await currentUser.save()
     //! should add useSession.update here
 
     await revalidateAllLocales('/');
@@ -280,7 +282,7 @@ export async function requestPasswordReset(values: IRequestPasswordReset) {
           resetLink,
         })
       } catch {
-        console.error('Password reset email failed')
+        logger.error('Password reset email failed')
       }
     }
 
@@ -342,7 +344,7 @@ export async function resetPassword(values: IResetPassword) {
 // DELETE USER - ADMIN
 export async function deleteUser(id:string) {
   const session = await auth()
-  if(session?.user.role !== "admin")
+  if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
     throw new Error('Admin permission required')
 
   try {
@@ -354,7 +356,7 @@ export async function deleteUser(id:string) {
         message: 'You cannot delete your own account.',
       }
 
-    const target = await User.findById(id).select('role')
+    const target = await User.findById(id).select('role name email')
     if (!target) throw new Error('User not found')
 
     if (target.role === 'admin') {
@@ -368,6 +370,14 @@ export async function deleteUser(id:string) {
 
     const res = await User.findByIdAndDelete(id)
     if (!res) throw new Error('User not found')
+
+    await logAdminAudit({
+      actor: session.user,
+      action: 'user.delete',
+      entityType: 'User',
+      entityId: id,
+      before: { name: target.name, email: target.email, role: target.role },
+    })
 
     await revalidateAllLocales('/admin/users');
 
@@ -393,7 +403,7 @@ export async function getAllUsers({
   }) {   
     await connectToDatabase()
     const session = await auth()
-    if(session?.user.role !== "admin")
+    if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
       throw new Error('Admin permission required')
 
     const { common: { pageSize } } = await getSetting()
@@ -436,7 +446,7 @@ export async function updateUser(rawUser: IUserUpdate) {
   }
   const user = validatedData.data
   const session = await auth()
-    if(session?.user.role !== "admin")
+    if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
       throw new Error('Admin permission required')
     
     if (user.role !== 'admin' && user._id === session.user.id) {
@@ -462,6 +472,10 @@ export async function updateUser(rawUser: IUserUpdate) {
         success: false,
         message: 'This email is already in use by another account.',
       }
+
+    const previousUser = await User.findById(user._id)
+      .select('name email role emailVerified')
+      .lean()
 
       const updatedUser = await User.findOneAndUpdate(
       { _id: user._id },
@@ -493,6 +507,27 @@ export async function updateUser(rawUser: IUserUpdate) {
       { new: true }
     );
     if (!updatedUser) throw new Error('User not found')
+
+    await logAdminAudit({
+      actor: session.user,
+      action: 'user.update',
+      entityType: 'User',
+      entityId: user._id,
+      before: previousUser
+        ? {
+            name: previousUser.name,
+            email: previousUser.email,
+            role: previousUser.role,
+            emailVerified: previousUser.emailVerified,
+          }
+        : undefined,
+      after: {
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        emailVerified: updatedUser.emailVerified,
+      },
+    })
   
     await revalidateAllLocales('/admin/users');
 
@@ -525,7 +560,7 @@ export async function updateUser(rawUser: IUserUpdate) {
 export async function getUserById(userId: string) {
   await connectToDatabase()
   const session = await auth()
-  if(session?.user.role !== "admin")
+  if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
     throw new Error('Admin permission required')
 
   const user = await User.findById(userId)
@@ -633,7 +668,7 @@ export async function updateUserEmail(values: IUserEmail) {
     }
 
   } catch (error) {
-    console.error('Error updating user email')
+    logger.error('Error updating user email')
     return {
       success: false,
       message: 'An unexpected error occurred. Please try again',

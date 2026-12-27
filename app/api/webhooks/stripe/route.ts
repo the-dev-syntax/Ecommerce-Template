@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest) {
       process.env.STRIPE_WEBHOOK_SECRET as string
     )
   } catch (err) {
-    console.error('Stripe webhook signature verification failed:', err)
+    logger.error('Stripe webhook signature verification failed:', err)
     return new NextResponse('Invalid signature', { status: 400 })
   }
 
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
       const orderId = paymentIntent.metadata.orderId
 
       if (!orderId) {
-        console.error('Stripe payment intent has no orderId:', paymentIntent.id)
+        logger.error('Stripe payment intent has no orderId:', paymentIntent.id)
         await finishPaymentEvent(paymentEventId, 'ignored', 'Missing orderId')
         return NextResponse.json({ received: true })
       }
@@ -68,11 +69,10 @@ export async function POST(req: NextRequest) {
     // logged as ignored.
     if (event.type === 'payment_intent.payment_failed') {
       const paymentIntent = event.data.object as Stripe.PaymentIntent
-      console.error(
-        'Stripe payment failed:',
-        paymentIntent.id,
-        paymentIntent.last_payment_error?.message
-      )
+      logger.error('Stripe payment failed', {
+        paymentId: paymentIntent.id,
+        reason: paymentIntent.last_payment_error?.message,
+      })
       await finishPaymentEvent(
         paymentEventId,
         'processed',
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
       'failed',
       error instanceof Error ? error.message : 'Unknown error'
     )
-    console.error('Stripe webhook fulfillment failed:', error)
+    logger.error('Stripe webhook fulfillment failed:', error)
     // Returning 500 lets Stripe retry the event.
     return new NextResponse('Fulfillment failed', { status: 500 })
   }

@@ -23,6 +23,7 @@ import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import useSettingStore from '@/hooks/use-setting-store'
 import { useLocale, useTranslations } from 'next-intl'
 import { localizedPath } from '@/lib/utils'
+import { Checkbox } from '@/components/ui/checkbox'
 
 
 const signUpDefaultValues = {
@@ -30,6 +31,7 @@ const signUpDefaultValues = {
   email: '',
   password: '',
   confirmPassword: '',
+  termsAccepted: false,
 }
 
 export default function SignUpForm() {
@@ -86,7 +88,6 @@ export default function SignUpForm() {
   return (
     <Form {...form}>
       <form onSubmit={handleSubmit(onSubmit)}>
-        {/* <input type='hidden' name='callbackUrl' value={callbackUrl} /> */}
         <div className='space-y-6'>
           <FormField
             control={control}
@@ -150,13 +151,38 @@ export default function SignUpForm() {
               </FormItem>
             )}
           />
+          <FormField
+            control={control}
+            name='termsAccepted'
+            render={({ field }) => (
+              <FormItem className='flex flex-row items-start gap-2 space-y-0'>
+                <FormControl>
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={(checked) =>
+                      field.onChange(checked === true)
+                    }
+                  />
+                </FormControl>
+                <div className='space-y-1 leading-tight'>
+                  <FormLabel className='text-sm font-normal'>
+                    {tForm('By creating an account, you agree to')}{' '}
+                    {site.name}&apos;s{' '}
+                    <Link href='/page/conditions-of-use'>
+                      {tFooter('Conditions of Use')}
+                    </Link>{' '}
+                    {tForm('and')}{' '}
+                    <Link href='/page/privacy-policy'>
+                      {tFooter('Privacy Notice')}
+                    </Link>
+                  </FormLabel>
+                  <FormMessage />
+                </div>
+              </FormItem>
+            )}
+          />
           <div>
             <Button type='submit'>{tForm('Sign Up')}</Button>
-          </div>
-          <div className='text-sm'>
-            {tForm('By creating an account, you agree to')} {site.name}&apos;s{' '}
-            <Link href='/page/conditions-of-use'> {tFooter('Conditions of Use')}. </Link> and{' '}
-            <Link href='/page/privacy-policy'> {tFooter('Privacy Notice')}. </Link>
           </div>
           <Separator className='mb-4' />
           <div className='text-sm'>

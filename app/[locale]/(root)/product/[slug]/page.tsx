@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 
 import { getProductBySlug, getRelatedProductsByCategory } from '@/lib/actions/product.actions'
 import { getSetting } from '@/lib/actions/setting.actions'
-import { generateId, round2 } from '@/lib/utils'
+import { generateId, localizedPath, round2 } from '@/lib/utils'
 
 import SelectVariant from '@/components/shared/product/select-variant'
 import ProductPrice from '@/components/shared/product/product-price'
@@ -14,13 +14,15 @@ import ProductSlider from '@/components/shared/product/product-slider'
 import BrowsingHistoryList from '@/components/shared/browsing-history-list'
 import AddToBrowsingHistory from '@/components/shared/product/add-to-browsing-history'
 import AddToCart from '@/components/shared/product/add-to-cart'
-// import Rating from '@/components/shared/product/rating'
 
 import ReviewList from './review-list'
 import { auth } from '@/auth'
 import RatingSummary from '@/components/shared/product/rating-summary'
 import { getTranslations } from 'next-intl/server'
 import { buildPageMetadata } from '@/lib/seo'
+import { getSiteUrl } from '@/lib/env'
+import { absoluteSiteUrl } from '@/lib/seo-url'
+import StructuredData from '@/components/shared/structured-data'
 
 // Force dynamic rendering - this page depends on database queries
 export const dynamic = 'force-dynamic'
@@ -42,7 +44,7 @@ export async function generateMetadata(props: {
 }
 
 export default async function ProductDetails(props: {
-  params: Promise<{ slug: string }>
+  params: Promise<{ slug: string; locale: string }>
   searchParams: Promise<{
     page: string
     color: string
@@ -57,7 +59,7 @@ export default async function ProductDetails(props: {
 
   const params = await props.params
 
-  const { slug } = params
+  const { slug, locale } = params
 
   const product = await getProductBySlug(slug)
   // Unknown/unpublished slug: render the 404 page instead of throwing a 500.
@@ -90,11 +92,53 @@ export default async function ProductDetails(props: {
 
   const t = await getTranslations()
   const returnPolicy = product.returnPolicy ?? 'return_and_refund'
-  const { features } = await getSetting()
+  const { features, availableCurrencies, defaultCurrency, site } =
+    await getSetting()
+  const baseCurrency =
+    availableCurrencies.find((currency) => currency.isBase)?.code ??
+    defaultCurrency ??
+    'SAR'
+  const productUrl = `${getSiteUrl(site.url)}${localizedPath(locale, `/product/${product.slug}`)}`
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description,
+    sku: selectedVariant?.sku || undefined,
+    category: product.category,
+    brand: { '@type': 'Brand', name: product.brand },
+    image: product.images.map((image) => absoluteSiteUrl(getSiteUrl(site.url), image)),
+    url: productUrl,
+    offers: {
+      '@type': 'Offer',
+      url: productUrl,
+      price: selectedPrice.toFixed(2),
+      priceCurrency: baseCurrency.toUpperCase(),
+      availability:
+        selectedStock > 0
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: {
+        '@type': 'Organization',
+        name: site.name,
+      },
+    },
+    ...(product.numReviews > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: product.avgRating.toFixed(1),
+            reviewCount: product.numReviews,
+          },
+        }
+      : {}),
+  }
   
   //used in order: AddToBrowsingHistory, ProductGallery, Rating, Separator, ProductPrice, SelectVariant, Separator, Card, addToCart
   return (
     <div>
+      <StructuredData data={productJsonLd} />
       <AddToBrowsingHistory id={product._id} category={product.category} />
       <section>
         <div className='grid grid-cols-1 md:grid-cols-5  '>

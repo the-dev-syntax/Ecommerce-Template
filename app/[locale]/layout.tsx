@@ -15,6 +15,7 @@ import { getSiteUrl } from '@/lib/env'
 import { absoluteSiteUrl, resolveOgImage } from '@/lib/seo-url'
 import { resolveCurrency } from '@/lib/currency'
 import { auth } from '@/auth'
+import StructuredData from '@/components/shared/structured-data'
 
 // Force dynamic rendering - required because layout uses database calls and cookies
 export const dynamic = 'force-dynamic'
@@ -57,7 +58,11 @@ export async function generateMetadata(props: {
     },
     description: seoDescription,
     metadataBase: new URL(siteUrl),
-    icons: { icon },
+    manifest: '/manifest.webmanifest',
+    icons: {
+      icon,
+      apple: '/icons/apple-touch-icon.png',
+    },
     robots: {
       index: true,
       follow: true,
@@ -127,13 +132,53 @@ export default async function AppLayout({
 
   const { locale } = await params
   // Ensure that the incoming `locale` is valid
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  if (!routing.locales.includes(locale as any)) {
+  if (!(routing.locales as readonly string[]).includes(locale)) {
     notFound()
   }
   const messages = await getMessages()
   const primaryHsl = hexToHsl(setting.brand.primaryColor) ?? '47.9 95.8% 53.1%'
   const accentHsl = hexToHsl(setting.brand.accentColor) ?? '199 89% 48%'
+
+  const siteUrl = getSiteUrl(setting.site.url)
+  const logoUrl = absoluteSiteUrl(
+    siteUrl,
+    setting.brand.logoDark || setting.site.logo
+  )
+  const structuredData = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: setting.site.name,
+      url: siteUrl,
+      logo: logoUrl,
+      email: setting.site.email || undefined,
+      telephone: setting.site.phone || undefined,
+      address: setting.site.address
+        ? {
+            '@type': 'PostalAddress',
+            streetAddress: setting.site.address,
+            addressCountry: setting.seller?.country || 'SA',
+          }
+        : undefined,
+      sameAs: (setting.brand.socialLinks ?? [])
+        .map((link) => link.url)
+        .filter(Boolean),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: setting.site.name,
+      url: siteUrl,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${siteUrl}/search?q={search_term_string}`,
+        },
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ]
 
   return (
     <html
@@ -160,6 +205,7 @@ export default async function AppLayout({
             ownerId={ownerId}
           >
             {children}
+            <StructuredData data={structuredData} />
             <CookieConsentBanner />
           </ClientProviders>
         </NextIntlClientProvider>

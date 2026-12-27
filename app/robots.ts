@@ -17,6 +17,10 @@ export default function robots(): MetadataRoute.Robots {
         '/register',
         '/login',
         '/orders',
+        '/invoice',
+        '/verify-email',
+        '/forgot-password',
+        '/reset-password',
     ];
     // Paths to disallow for the Google Ads bot (it needs to see products, but not the checkout funnel)
     const adsBotDisallowedPaths = [

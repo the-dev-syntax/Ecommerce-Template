@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import InventoryAdjustment, {
   type InventoryAdjustmentSource,
 } from '@/lib/db/models/inventory-adjustment.model'
@@ -41,7 +42,7 @@ export async function recordInventoryAdjustment(
       actorEmail: input.actorEmail ?? '',
     })
   } catch (error) {
-    console.error(
+    logger.error(
       'Inventory adjustment audit failed:',
       error instanceof Error ? error.message : error
     )

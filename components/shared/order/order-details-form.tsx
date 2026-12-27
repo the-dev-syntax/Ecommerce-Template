@@ -21,7 +21,11 @@ import ProductPrice from '../product/product-price'
 import ActionButton from '../action-button'
 import RefundOrderForm from './refund-order-form'
 import ShipOrderForm from './ship-order-form'
-import { deliverOrder, updateOrderToPaid } from '@/lib/actions/order.actions'
+import {
+  deliverOrder,
+  resendOrderReceipt,
+  updateOrderToPaid,
+} from '@/lib/actions/order.actions'
 import { useTranslations } from 'next-intl'
 
 export default function OrderDetailsForm({
@@ -323,6 +327,13 @@ export default function OrderDetailsForm({
               >
                 {t('View Invoice')}
               </Link>
+            )}
+            {isAdmin && isPaid && (
+              <ActionButton
+                caption={t('Resend Receipt')}
+                variant='outline'
+                action={() => resendOrderReceipt(order._id)}
+              />
             )}
             {isAdmin && <RefundOrderForm order={order} />}
           </CardContent>

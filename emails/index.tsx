@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import { Resend } from 'resend'
 import PurchaseReceiptEmail from './purchase-receipt'
 import { OrderWithUser } from '@/lib/db/models/order.model'
@@ -9,11 +10,37 @@ import AskReviewOrderItemsEmail from './ask-review-order-items'
 import VerificationEmail from './verification-email'
 import PasswordResetEmail, { PasswordResetEmailProps } from './password-reset-email'
 import OrderUpdateEmail from './order-update-email'
+import ContactMessageEmail from './contact-message-email'
 import { VerificationPropsType } from '@/types'
+import { withEmailRetry } from '@/lib/email-retry'
  
 
 
 const resend = new Resend(process.env.RESEND_API_KEY as string)
+
+type EmailPayload = Parameters<typeof resend.emails.send>[0]
+
+async function sendEmail(payload: EmailPayload) {
+  try {
+    const { result, attempts } = await withEmailRetry(
+      () => resend.emails.send(payload),
+      {
+        attempts: 3,
+        baseDelayMs: 300,
+        onRetry: (attempt) => {
+          logger.warn('Retrying transactional email delivery', {
+            attempt,
+            subject: 'subject' in payload ? payload.subject : undefined,
+          })
+        },
+      }
+    )
+    return { ...result, attempts }
+  } catch (error) {
+    logger.error('Transactional email delivery failed after retries', error)
+    throw error
+  }
+}
 
 async function getSender() {
   const { email, emailTemplates, site, brand } = await getSetting()
@@ -23,6 +50,7 @@ async function getSender() {
     replyTo: email.replyTo || undefined,
     templates: emailTemplates,
     siteName: site.name,
+    siteEmail: site.email,
     siteUrl,
     logoUrl: new URL(brand.emailLogo || site.logo, siteUrl).toString(),
   }
@@ -30,7 +58,7 @@ async function getSender() {
 
 export const sendPurchaseReceipt = async ({ order }: { order: OrderWithUser }) => {
   const sender = await getSender()
-  await resend.emails.send({
+  await sendEmail({
     from: sender.from,
     replyTo: sender.replyTo,
     to: order.user.email,
@@ -51,7 +79,7 @@ export const sendAskReviewOrderItems = async ({ order }: { order: OrderWithUser 
   const oneDayFromNow = new Date(Date.now() + 1000 * 60 * 60 * 24).toISOString()
   const sender = await getSender()
 
-  await resend.emails.send({
+  await sendEmail({
     from: sender.from,
     replyTo: sender.replyTo,
     to: order.user.email,
@@ -71,7 +99,7 @@ export const sendAskReviewOrderItems = async ({ order }: { order: OrderWithUser 
 
 export const sendPasswordResetEmail = async (props: PasswordResetEmailProps) => {
   const sender = await getSender()
-  await resend.emails.send({
+  await sendEmail({
     from: sender.from,
     replyTo: sender.replyTo,
     to: props.email,
@@ -89,7 +117,7 @@ export const sendOrderShippedEmail = async ({
   order: OrderWithUser
 }) => {
   const sender = await getSender()
-  await resend.emails.send({
+  await sendEmail({
     from: sender.from,
     replyTo: sender.replyTo,
     to: order.user.email,
@@ -117,7 +145,7 @@ export const sendReturnConfirmationEmail = async ({
   refundAmount: number
 }) => {
   const sender = await getSender()
-  await resend.emails.send({
+  await sendEmail({
     from: sender.from,
     replyTo: sender.replyTo,
     to: order.user.email,
@@ -148,7 +176,7 @@ export const sendPaymentRecoveryEmail = async ({
   const sender = await getSender()
   const refunded = outcome === 'refunded'
   const pending = outcome === 'refund_pending'
-  await resend.emails.send({
+  await sendEmail({
     from: sender.from,
     replyTo: sender.replyTo,
     to: order.user.email,
@@ -184,10 +212,34 @@ export const sendPaymentRecoveryEmail = async ({
   })
 }
 
+export const sendContactMessageEmail = async (props: {
+  name: string
+  email: string
+  subject: string
+  message: string
+}) => {
+  const sender = await getSender()
+  await sendEmail({
+    from: sender.from,
+    to: sender.replyTo || sender.siteEmail || SENDER_EMAIL,
+    replyTo: props.email,
+    subject: `[${sender.siteName}] ${props.subject}`,
+    react: (
+      <ContactMessageEmail
+        siteName={sender.siteName}
+        name={props.name}
+        email={props.email}
+        subject={props.subject}
+        message={props.message}
+      />
+    ),
+  })
+}
+
 export const sendVerificationEmail = async ( props: VerificationPropsType ) => {  const { name, email, token, update } = props
   try {
     const sender = await getSender()
-    await resend.emails.send({
+    await sendEmail({
       from: sender.from,
       replyTo: sender.replyTo,
       to: email,
@@ -207,7 +259,7 @@ export const sendVerificationEmail = async ( props: VerificationPropsType ) => {
       ),
     })
   } catch (error) {
-    console.error('Error sending verification email')
+    logger.error('Verification email failed', error)
     throw error
   }
 }

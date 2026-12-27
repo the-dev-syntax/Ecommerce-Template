@@ -52,11 +52,9 @@ function readyData() {
   }
 }
 
-test('production data: the shipped template is intentionally incomplete', () => {
+test('production data: the shipped production data is complete', () => {
   const problems = validateProductionData(productionData)
-  assert.ok(problems.length > 0)
-  assert.ok(problems.some((problem) => problem.includes('users')))
-  assert.ok(problems.some((problem) => problem.includes('products')))
+  assert.deepEqual(problems, [])
 })
 
 test('production data: a filled file passes the readiness guard', () => {

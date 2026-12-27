@@ -53,11 +53,15 @@ const links = [
   },
   {
     title: 'Carousel',
-    href: '/admin/carousels',
+    href: '/admin/settings#setting-carousels',
   },
   {
     title: 'Settings',
     href: '/admin/settings',
+  },
+  {
+    title: 'Audit Log',
+    href: '/admin/audit',
   },
 ]
 

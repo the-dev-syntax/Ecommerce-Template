@@ -19,8 +19,12 @@ export const ourFileRouter = {
       // This code runs on your server before upload
       const session = await auth()
 
-      // Only admins may upload product/content images
-      if (!session || session.user.role !== 'admin')
+      // Only admins with two-factor authentication may upload content images
+      if (
+        !session ||
+        session.user.role !== 'admin' ||
+        !session.user.twoFactorEnabled
+      )
         throw new UploadThingError('Unauthorized')
 
       // Whatever is returned here is accessible in onUploadComplete as `metadata`

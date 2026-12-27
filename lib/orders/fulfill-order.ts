@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import mongoose from 'mongoose'
 
 import { sendPurchaseReceipt } from '@/emails'
@@ -58,7 +59,7 @@ async function sendReceiptOnce(orderId: string) {
     await sendPurchaseReceipt({ order: order as unknown as OrderWithUser })
   } catch (error) {
     await Order.findByIdAndUpdate(orderId, { $unset: { receiptSentAt: 1 } })
-    console.error(
+    logger.error(
       'Purchase receipt email failed (order remains paid):',
       error instanceof Error ? error.name : 'Unknown error'
     )
@@ -274,7 +275,7 @@ export async function fulfillOrder({
     const invoice = await createInvoiceForOrder(orderId)
     await queueZatcaForInvoice(String(invoice._id))
   } catch (error) {
-    console.error(
+    logger.error(
       'Invoice/ZATCA creation failed (order remains paid; the invoice page retries):',
       error instanceof Error ? error.message : 'Unknown error'
     )

@@ -1,7 +1,5 @@
 'use client';
 
-// Frontend component: VerifyClientOtp.tsx (renamed for clarity, place at /verify-email or similar route)
-
 import { useState, useTransition } from 'react';
 import { sendVerifyEmailAgain, verifyEmailOtp } from '@/lib/actions/user.actions';
 import { Link } from '@/i18n/routing';
@@ -68,11 +66,8 @@ export default function VerifyClientOtp() {
             variant: 'destructive',
             description: result.message,
           });
-          // const emailVerified = data?.user?.emailVerified;
-          // await update(emailVerified);   // null
           await update({ id: data?.user?.id });   // string
           setMessage(result.message);
-          // useRouter().push(`/${locale}/`); // Redirect to home page    
           router.push('/'); // Redirect to home page      
         } 
       }); 
@@ -115,114 +110,3 @@ export default function VerifyClientOtp() {
     </div>
   );
 }
-/*
-import {  useRef, useState, useTransition } from 'react';
-import {  useSearchParams } from 'next/navigation';
-import { sendVerifyEmailAgain, verifyEmailToken } from '@/lib/actions/user.actions';
-import Link from 'next/link';
-import { useLocale } from 'next-intl';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast'
-import { useSession } from 'next-auth/react';
-
-
-export default function VerifyClientToken() {
-  const searchParams = useSearchParams();
-  const locale = useLocale();
-  const { toast } = useToast()
-  const { update } = useSession();
-  
-  
- 
-  const [message, setMessage] = useState('Verifying your email, please wait...');
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [isValidationEnded, setIsValidationEnded] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const processedTokenRef = useRef<string | null>(null);
-
-   const handleVerifyToken = async () => { 
-     const token = searchParams.get('token');
-    // token received
-      if (!token) {
-      setMessage('No verification token found - Please, check your email for the verification link');
-      return;
-    }   
-
-    if (processedTokenRef.current === token) return;
-
-    processedTokenRef.current = token;
-
-    startTransition(async () => {
-      const result = await verifyEmailToken(token);
-      if (result.success) {
-        setMessage('Email verified successfully. You can now log in.');
-        setIsSuccess(true);
-        setIsValidationEnded(true);
-        await update(); // update the session to reflect the emailVerified status
-      } else {
-        setIsValidationEnded(true);
-        toast({
-          variant: 'destructive',
-          description: result.message,
-        });
-        setMessage(result.message);       
-      }  
-    });
-  
-  };
-
-  const handleVerifyEmailAgain = async () => { 
-
-
-    startTransition(async () => {
-
-      const result = await sendVerifyEmailAgain();
-      if (result.success) {
-        setMessage('Verification email sent successfully. Please check your inbox');
-      } else {
-          toast({
-          variant: 'destructive',
-          description: result.message,
-        });
-        setMessage(result.message);       
-      }
-    });
-  
-  };
-
-
-  return (
-    <div className="p-8 border rounded-lg shadow-md flex-col gap-4">
-      <h1 className="text-2xl font-bold mb-4">Email Verification</h1>
-      <div className="flex flex-col items-center">
-        { isPending ?  
-            <p className={'text-green-600' }>
-                {message}
-              </p>       
-          :
-            <Button 
-            onClick={handleVerifyToken} 
-            disabled={isPending || isSuccess}
-            className="mt-4 inline-block text-black  bg-green-200 hover:bg-green-600">
-              click to Verify Email
-            </Button>
-        }      
-     
-        <Button 
-        onClick={handleVerifyEmailAgain} 
-        disabled={isPending || isSuccess}
-        className="mt-4 inline-block text-black  bg-blue-200 hover:bg-blue-600">
-          Send Verification Email Again
-        </Button>
-     
-    
-        {(isSuccess || isValidationEnded) && (
-          <Link href='/' className="mt-4 inline-block text-black ">
-            Home Page
-          </Link>
-        )}
-     </div>
-    </div>
-  );
-}
-*/

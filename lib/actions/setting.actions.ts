@@ -9,6 +9,8 @@ import { auth } from '@/auth'
 import { withSettingDefaults } from '../settings-defaults'
 import { SettingInputSchema } from '../validator'
 import { limitCurrencyChangesByIP } from '../rate-limit'
+import { logAdminAudit } from '../audit'
+import { requireAdmin } from '../access'
 
 const SETTINGS_CACHE_TTL_MS = 30_000
 const globalForSettings = global as unknown as {
@@ -17,8 +19,7 @@ const globalForSettings = global as unknown as {
 }
 export const getNoCachedSetting = async (): Promise<ISettingInput> => {
   const session = await auth()
-  if (session?.user.role !== 'admin')
-    throw new Error('Admin permission required')
+  requireAdmin(session)
 
   await connectToDatabase()
   const setting = await Setting.findOne().lean()
@@ -50,9 +51,7 @@ export const getSetting = async (): Promise<ISettingInput> => {
 export const updateSetting = async (newSetting: ISettingInput) => {  
 
     const session = await auth()
-    if (session?.user.role !== "admin"){
-      throw new Error('Admin permission required')
-    }
+    requireAdmin(session)
 
     try {   
     await connectToDatabase()
@@ -84,6 +83,27 @@ export const updateSetting = async (newSetting: ISettingInput) => {
 
     globalForSettings.cachedSettings = JSON.parse( JSON.stringify(updatedSetting)) // Update the cache
     globalForSettings.cachedAt = Date.now()
+
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'settings.update',
+      entityType: 'Setting',
+      entityId: String(updatedSetting?._id ?? 'default'),
+      before: current
+        ? {
+            common: current.common,
+            paymentMethods: current.availablePaymentMethods,
+            defaultPaymentMethod: current.defaultPaymentMethod,
+            shipping: current.availableDeliveryDates,
+          }
+        : undefined,
+      after: {
+        common: validatedSetting.common,
+        paymentMethods: validatedSetting.availablePaymentMethods,
+        defaultPaymentMethod: validatedSetting.defaultPaymentMethod,
+        shipping: validatedSetting.availableDeliveryDates,
+      },
+    })
 
     return {
       success: true,

@@ -5,6 +5,10 @@ import Footer from '@/components/shared/footer'
 import { SessionProvider } from 'next-auth/react'
 import { auth } from '@/auth'
 
+export const metadata = {
+  robots: { index: false, follow: false },
+}
+
 export default async function RootLayout({
   children,
 }: {

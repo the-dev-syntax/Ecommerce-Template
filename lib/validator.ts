@@ -11,7 +11,6 @@ import {
 const MongoId = z.string().regex(/^[0-9a-fA-F]{24}$/, { message: 'Invalid MongoDB ID' })
 
 // Common validation for price
-// const Price = (field: string) =>z.coerce.number().refine((value) => /^\d+(\.\d{2})?$/.test(formatNumberWithDecimal(value)), or give error
 const Price = (field: string) =>
   z.coerce
     .number()
@@ -317,7 +316,6 @@ const Email = z
   .min(1, 'Email is required')
   .max(254, 'Email is too long')
   .email('Email is invalid')
-// const Password = z.string().min(6, 'Password must be at least 6 characters')
 const UserRole = z.enum(['user', 'admin']);
 
 const Password = z.string()
@@ -357,6 +355,7 @@ const SignInPassword = z.string().min(1, 'Password is required').max(256)
 export const UserSignInSchema = z.object({
   email: Email,
   password: SignInPassword,
+  totp: z.string().max(64).optional(),
   callbackUrl: z.string().optional(),
 }).strip()
 
@@ -394,6 +393,11 @@ export const UserSignUpSchema = UserSignInSchema.extend({
   name: UserName,
   password: Password,
   confirmPassword: Password,
+  termsAccepted: z
+    .boolean()
+    .refine((value) => value === true, {
+      message: 'You must accept the Terms of Use and Privacy Policy',
+    }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
@@ -789,6 +793,27 @@ export const SettingInputSchemaNoDefaults = z.object({
     .array(DeliveryDateSchema)
     .min(1, 'At least one delivery date is required'),
   defaultDeliveryDate: z.string().min(1, 'Delivery date is required'),
+})
+
+export const ContactMessageSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Name must be at least 2 characters')
+    .max(100, 'Name is too long'),
+  email: Email,
+  subject: z
+    .string()
+    .trim()
+    .min(2, 'Subject must be at least 2 characters')
+    .max(150, 'Subject is too long'),
+  message: z
+    .string()
+    .trim()
+    .min(10, 'Message must be at least 10 characters')
+    .max(3000, 'Message is too long'),
+  // Honeypot: real users leave this hidden field empty.
+  website: z.string().max(200).optional(),
 })
 
 export const UserEmailSchema = z.object({

@@ -3,6 +3,7 @@ import { getWebPageBySlug } from '@/lib/actions/web-page.actions'
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import { getSetting } from '@/lib/actions/setting.actions';
 import { buildPageMetadata } from '@/lib/seo';
+import ContactForm from './contact-form';
 
 // Force dynamic rendering - this page depends on database queries
 export const dynamic = 'force-dynamic'
@@ -48,6 +49,7 @@ export default async function ProductDetailsPage(props: {
         <h1>{webPage.title}</h1>       
         <MarkdownRenderer content={dynamicContent} />
       </article>
+      {slug === 'contact-us' && <ContactForm />}
     </div>
   )
 }

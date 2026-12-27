@@ -1,4 +1,5 @@
 'use server'
+import { logger } from '@/lib/logger'
 
 import crypto from 'crypto'
 import { Cart, IOrderList, OrderItem, ShippingAddress } from '@/types'
@@ -27,7 +28,12 @@ import {
   type PayPalOrderResponse,
 } from '../paypal'
 import { getPaymentAdapter } from '../payments/adapters'
-import { sendAskReviewOrderItems, sendOrderShippedEmail } from '@/emails'
+import {
+  sendAskReviewOrderItems,
+  sendOrderShippedEmail,
+  sendPurchaseReceipt,
+} from '@/emails'
+import { logAdminAudit } from '../audit'
 import { DateRange } from 'react-day-picker'
 import Product from '../db/models/product.model'
 import User from '../db/models/user.model'
@@ -60,6 +66,7 @@ import {
 } from '../payments/stripe'
 import { getShippingProvider } from '../shipping'
 import { getShippingRates, hasActiveShippingRates } from '../shipping/rates'
+import { CURRENT_TERMS_VERSION } from '../constants'
 import { getLowStockCount } from './inventory.actions'
 import { limitCartPricingByIP } from '../rate-limit'
 import {
@@ -123,16 +130,6 @@ async function dbOrderWith3UserKeys(orderId: string): Promise<OrderWithUser | nu
   }>('user', '_id name email')
   return order ? (order as OrderWithUser) : null
 }
-// export async function dbOrderWith3UserKeys(orderId: string): Promise<OrderWithUser> {
-
-//   const order = await Order.findById(orderId).populate<{
-//       user: {_id:string, email: string, name: string }
-//     }>('user', '_id name email')
-
-//   if (!order) throw new Error('Order not found')
-//   return order as OrderWithUser
-// }
-
 // Rebuild order items from the database so prices, stock, names and images
 // can never be supplied or tampered with by the browser.
 const buildOrderItems = async (clientItems: OrderItem[]) => {
@@ -532,14 +529,33 @@ export const createOrderFromCart = async (
   }).sort({ createdAt: -1 })
   if (duplicate) return duplicate
 
-  const created = await Order.create({
-    ...order,
-    cartFingerprint,
-    status: 'pending_payment',
-    statusHistory: [
-      { status: 'pending_payment', at: new Date(), note: 'Order created' },
-    ],
-  })
+  let created
+  try {
+    created = await Order.create({
+      ...order,
+      cartFingerprint,
+      termsAcceptedAt: new Date(),
+      termsVersion: CURRENT_TERMS_VERSION,
+      status: 'pending_payment',
+      statusHistory: [
+        { status: 'pending_payment', at: new Date(), note: 'Order created' },
+      ],
+    })
+  } catch (error) {
+    // Two concurrent createOrderFromCart calls with the same cart race past
+    // the lookup above; the partial unique index lets only one insert win.
+    // Return the winner to the loser instead of failing checkout.
+    if ((error as { code?: number }).code === 11000) {
+      const winner = await Order.findOne({
+        user: userId,
+        cartFingerprint,
+        status: 'pending_payment',
+        isCancelled: { $ne: true },
+      }).sort({ createdAt: -1 })
+      if (winner) return winner
+    }
+    throw error
+  }
   try {
     await releaseExpiredReservations()
     await reserveStockForOrder({
@@ -616,7 +632,8 @@ export async function createPayPalOrder(orderId: string) {
     if (!adapter?.createOrder) throw new Error('PayPal adapter is unavailable')
     const paypalOrder = await adapter.createOrder(
       order.totalPrice,
-      (order.currency || 'SAR').toUpperCase()
+      (order.currency || 'SAR').toUpperCase(),
+      String(order._id)
     )
 
     await Order.findByIdAndUpdate(order._id, {
@@ -987,6 +1004,22 @@ export async function refundOrderItems(input: IOrderReturnInput) {
       createdByEmail: session?.user?.email ?? '',
     })
 
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'order.refund',
+      entityType: 'Order',
+      entityId: parsed.orderId,
+      after: {
+        provider: result.provider,
+        refundAmount: result.refundAmount,
+        refundedAmount: result.refundedAmount,
+        fullyRefunded: result.fullyRefunded,
+        selections: parsed.selections,
+        reason: parsed.reason,
+        manualReference: parsed.manualReference,
+      },
+    })
+
     await revalidateAllLocales(`/account/orders/${parsed.orderId}`)
     await revalidateAllLocales(`/admin/orders/${parsed.orderId}`)
     await revalidateAllLocales(`/invoice/${parsed.orderId}`)
@@ -1022,6 +1055,19 @@ export async function cancelOrder(
       manualReference,
       createdBy: session?.user?.id,
       createdByEmail: session?.user?.email ?? '',
+    })
+
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'order.cancel',
+      entityType: 'Order',
+      entityId: orderId,
+      after: {
+        refundedAmount: result.refundedAmount,
+        alreadyCancelled: result.alreadyCancelled,
+        reason,
+        manualReference,
+      },
     })
 
     await revalidateAllLocales(`/account/orders/${orderId}`)
@@ -1577,11 +1623,20 @@ export async function deleteOrder(id: string) {
     try {
       await releaseStockReservation(id, true)
     } catch (error) {
-      console.error(
-        'Order deleted, but releasing its stock failed:',
-        error instanceof Error ? error.message : 'Unknown error'
-      )
+      logger.error('Order deleted, but releasing its stock failed', error)
     }
+
+    await logAdminAudit({
+      actor: (await auth())?.user,
+      action: 'order.delete',
+      entityType: 'Order',
+      entityId: id,
+      before: {
+        status: res.status,
+        paymentMethod: res.paymentMethod,
+        totalPrice: res.totalPrice,
+      },
+    })
    
    await revalidateAllLocales(`/admin/orders`)
 
@@ -1659,6 +1714,18 @@ export async function updateOrderToPaid(orderId: string) {
       actorEmail: session?.user?.email ?? '',
     })
 
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'order.mark_paid',
+      entityType: 'Order',
+      entityId: orderId,
+      after: {
+        paymentMethod: order.paymentMethod,
+        totalPrice: order.totalPrice,
+        recovery: result.recovery?.outcome,
+      },
+    })
+
     await revalidateAllLocales(`/account/orders/${orderId}`)
     await revalidateAllLocales(`/admin/orders/${orderId}`)
     await revalidateAllLocales('/admin/orders')
@@ -1695,8 +1762,7 @@ export async function shipOrder(
 ) {
   try {
     const session = await auth()
-    if (session?.user.role !== 'admin')
-      throw new Error('Admin permission required')
+    requireAdmin(session)
 
     const tracking = trackingNumber?.trim()
     if (!tracking || tracking.length > 100)
@@ -1739,8 +1805,8 @@ export async function shipOrder(
         status: 'shipped',
         at: new Date(),
         note: `Tracking ${shipment.trackingNumber}`,
-        actorId: session.user.id,
-        actorEmail: session.user.email ?? '',
+        actorId: session?.user?.id,
+        actorEmail: session?.user?.email ?? '',
       },
     ]
     order.shipment = {
@@ -1755,11 +1821,23 @@ export async function shipOrder(
     try {
       if (order.user?.email) await sendOrderShippedEmail({ order })
     } catch (error) {
-      console.error(
+      logger.error(
         'Order shipped, but shipment email failed:',
         error instanceof Error ? error.message : 'Unknown error'
       )
     }
+
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'order.ship',
+      entityType: 'Order',
+      entityId: orderId,
+      after: {
+        trackingNumber: shipment.trackingNumber,
+        trackingUrl: shipment.trackingUrl,
+        provider: shipment.provider,
+      },
+    })
 
     await revalidateAllLocales(`/account/orders/${orderId}`)
     await revalidateAllLocales(`/admin/orders/${orderId}`)
@@ -1774,8 +1852,7 @@ export async function shipOrder(
 export async function deliverOrder(orderId: string) {
   try {
     const session = await auth()
-      if (session?.user.role !== "admin")
-        throw new Error('Admin permission required')
+    requireAdmin(session)
 
     await connectToDatabase()
 
@@ -1800,8 +1877,8 @@ export async function deliverOrder(orderId: string) {
         status: 'delivered',
         at: new Date(),
         note: 'Delivered',
-        actorId: session.user.id,
-        actorEmail: session.user.email ?? '',
+        actorId: session?.user?.id,
+        actorEmail: session?.user?.email ?? '',
       },
     ]
     if (order.shipment) {
@@ -1814,12 +1891,20 @@ export async function deliverOrder(orderId: string) {
     try {
       if (order.user?.email) await sendAskReviewOrderItems({ order })
     } catch (error) {
-      console.error(
+      logger.error(
         'Delivered order saved, but review email failed:',
         error instanceof Error ? error.message : 'Unknown error'
       )
     }
   
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'order.deliver',
+      entityType: 'Order',
+      entityId: orderId,
+      after: { deliveredAt: order.deliveredAt },
+    })
+
     await revalidateAllLocales(`/account/orders/${orderId}`)
     await revalidateAllLocales(`/admin/orders/${orderId}`)
     await revalidateAllLocales('/admin/orders')
@@ -1828,6 +1913,37 @@ export async function deliverOrder(orderId: string) {
     
   } catch (err) {
     return { success: false, message: formatError(err) }
+  }
+}
+
+// RESEND PURCHASE RECEIPT - ADMIN (manual recovery after an email outage)
+export async function resendOrderReceipt(orderId: string) {
+  try {
+    const session = await auth()
+    requireAdmin(session)
+    await connectToDatabase()
+
+    const order = await dbOrderWith3UserKeys(orderId)
+    if (!order) throw new Error('Order not found')
+    if (!order.isPaid) throw new Error('Order is not paid')
+    if (!order.user?.email) throw new Error('Order has no customer email')
+
+    await sendPurchaseReceipt({ order })
+    await Order.updateOne(
+      { _id: orderId },
+      { $set: { receiptSentAt: new Date() } }
+    )
+
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'order.resend_receipt',
+      entityType: 'Order',
+      entityId: orderId,
+    })
+
+    return { success: true, message: 'Receipt email sent' }
+  } catch (error) {
+    return { success: false, message: formatError(error) }
   }
 }
 

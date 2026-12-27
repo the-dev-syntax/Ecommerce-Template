@@ -25,6 +25,18 @@ if (process.env.NODE_ENV === 'production') {
 
 const nextConfig: NextConfig = withNextIntl()({
   poweredByHeader: false,
+  // Lint is enforced by its own CI step (`npm run lint`) so the production
+  // build does not spawn ESLint alongside TypeScript/page-data workers.
+  eslint: { ignoreDuringBuilds: true },
+  experimental: {
+    // Keep production builds within constrained-RAM machines/CI runners:
+    // one compile/page-data worker avoids spawning one Node worker per CPU.
+    cpus: 1,
+    workerThreads: false,
+    webpackBuildWorker: false,
+    memoryBasedWorkersCount: true,
+    staticGenerationMaxConcurrency: 1,
+  },
   async headers() {
     return [
       {

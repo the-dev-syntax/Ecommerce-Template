@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 ﻿import crypto from 'crypto'
 
 import { connectToDatabase } from '@/lib/db'
@@ -124,7 +125,7 @@ export async function queueZatcaForInvoice(invoiceId: string) {
     await ensureZatcaSubmission(invoiceId)
     await processZatcaQueue()
   } catch (error) {
-    console.error(
+    logger.error(
       'ZATCA queue failed (the submission remains queued for retry):',
       error instanceof Error ? error.message : 'Unknown error'
     )
@@ -202,7 +203,7 @@ async function signAndReport(
     if (environment === 'sandbox') {
       const certificateVat = await getCertificateVat(credentials.certificate)
       if (certificateVat && certificateVat !== invoice.seller.vatNumber) {
-        console.warn(
+        logger.warn(
           `ZATCA sandbox certificate uses VAT ${certificateVat}; reporting the sandbox submission under it (invoice ${invoice.number}).`
         )
         sellerVatNumber = certificateVat

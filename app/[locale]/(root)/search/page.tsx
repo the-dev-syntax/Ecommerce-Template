@@ -40,7 +40,18 @@ export async function generateMetadata(props: {
     tag = 'all',
     price = 'all',
     rating = 'all',
+    sort = '',
+    page = '1',
   } = searchParams
+
+  const hasFilters =
+    (q !== 'all' && q !== '') ||
+    (category !== 'all' && category !== '') ||
+    (tag !== 'all' && tag !== '') ||
+    price !== 'all' ||
+    rating !== 'all' ||
+    (sort !== '' && sort !== 'best-selling') ||
+    (page !== '' && page !== '1')
 
   const title =
     (q !== 'all' && q !== '') ||
@@ -61,6 +72,7 @@ export async function generateMetadata(props: {
     locale,
     path: '/search',
     title,
+    noIndex: hasFilters,
   })
 }
 
@@ -77,9 +89,6 @@ export default async function SearchPage(props: {
 }) {
   const searchParams = await props.searchParams
 
-  // const t = await getTranslations()
-  // const tCategory = await getTranslations()
-  // const tTags = await getTranslations()
 const [t, tCategory, tTags] = await Promise.all([
   getTranslations(),
   getTranslations(),

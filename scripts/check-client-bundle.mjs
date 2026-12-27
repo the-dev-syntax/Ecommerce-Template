@@ -11,7 +11,7 @@ if (!existsSync(staticDir)) {
 const markers = [
   { name: 'bcrypt hash', pattern: /\$2[aby]\$\d\d\$/ },
   { name: 'seed email', pattern: /@example\.com/ },
-  { name: 'seed password', pattern: /totalena#1And4/ },
+  { name: 'seed module', pattern: /lib\/data\.(ts|js)/ },
 ]
 
 function walk(dir) {

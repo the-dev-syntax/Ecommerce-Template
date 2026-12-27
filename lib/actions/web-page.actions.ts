@@ -7,6 +7,7 @@ import { formatError } from '../utils'
 import { IWebPageInput, IWebPageUpdate } from '@/types'
 import { WebPageInputSchema, WebPageUpdateSchema } from '../validator'
 import { revalidateAllLocales } from '../utils-serverOnly'
+import { logAdminAudit } from '../audit'
 
 
 // DELETE WEB PAGE - ADMIN
@@ -14,11 +15,19 @@ export const deleteWebPage = async (id:string) => {
     try{
         await (connectToDatabase())
         const session = await auth()
-        if(session?.user.role !== "admin")
+        if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
             throw new Error('Admin permission required')
 
         const res = await WebPage.findByIdAndDelete(id)
         if (!res) throw new Error('Web page not found')
+
+        await logAdminAudit({
+          actor: session.user,
+          action: 'webpage.delete',
+          entityType: 'WebPage',
+          entityId: id,
+          before: { title: res.title, slug: res.slug, isPublished: res.isPublished },
+        })
         
          await revalidateAllLocales('/admin/web-pages')
         return {
@@ -37,7 +46,7 @@ export const getAllWebPages = async () => {
   await connectToDatabase()
 
   const session = await auth()
-  if(session?.user.role !== "admin")
+  if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
   throw new Error('Admin permission required')
 
   const WebPages = await WebPage.find()
@@ -49,7 +58,7 @@ export const getAllWebPages = async () => {
 // GET ONE WEB PAGE BY ID - ADMIN
 export async function getWebPageById(webPageId: string) {
   const session = await auth()
-  if (session?.user.role !== 'admin')
+  if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
     throw new Error('Admin permission required')
 
   await connectToDatabase()
@@ -74,7 +83,6 @@ export async function getWebPageBySlug(slug: string): Promise<IWebPage | null> {
 export async function getAllWebPageSlugs() {
   await connectToDatabase()
 
-  // const slugs = await WebPage.find({}, 'slug -_id'); or 
   const slugs = await WebPage.find({ isPublished: true }).select({
     slug: 1,
     _id: 0,
@@ -89,7 +97,7 @@ export async function getAllWebPageSlugs() {
 export async function createWebPage(data: IWebPageInput) {
 
     const session = await auth()
-    if(session?.user.role !== "admin")
+    if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
     throw new Error('Admin permission required')
 
  try {
@@ -97,7 +105,14 @@ export async function createWebPage(data: IWebPageInput) {
     await connectToDatabase()
     // avoid doublicating slugs which will prevent fetching the page and cause errors
 
-    await WebPage.create(webPage)
+    const created = await WebPage.create(webPage)
+    await logAdminAudit({
+      actor: session.user,
+      action: 'webpage.create',
+      entityType: 'WebPage',
+      entityId: String(created._id),
+      after: { title: created.title, slug: created.slug, isPublished: created.isPublished },
+    })
     await revalidateAllLocales('/admin/web-pages')
 
     return {
@@ -118,12 +133,23 @@ export async function updateWebPage(data: IWebPageUpdate) {
     await connectToDatabase()
 
     const session = await auth()
-    if(session?.user.role !== "admin")
+    if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
     throw new Error('Admin permission required')
 
-    // return the new updated page (webPage._id, webPage, { new: true })
+    const previous = await WebPage.findById(webPage._id).lean()
     const updatedPage  = await WebPage.findByIdAndUpdate(webPage._id, webPage)
     if (!updatedPage ) throw new Error('WebPage not found. Could not perform update.')
+
+    await logAdminAudit({
+      actor: session.user,
+      action: 'webpage.update',
+      entityType: 'WebPage',
+      entityId: webPage._id,
+      before: previous
+        ? { title: previous.title, slug: previous.slug, isPublished: previous.isPublished }
+        : undefined,
+      after: { title: webPage.title, slug: webPage.slug, isPublished: webPage.isPublished },
+    })
 
     await revalidateAllLocales('/admin/web-pages')
     

@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { POST as moyasarWebhook } from '../../moyasar/route'
 import { POST as stripeWebhook } from '../../stripe/route'
+import { POST as paypalWebhook } from '../../paypal/route'
 
 const handlers: Record<string, (req: NextRequest) => Promise<Response>> = {
   moyasar: moyasarWebhook,
   stripe: stripeWebhook,
+  paypal: paypalWebhook,
   mock: async () => NextResponse.json({ received: true, mock: true }),
 }
 

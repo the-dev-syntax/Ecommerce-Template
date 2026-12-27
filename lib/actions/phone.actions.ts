@@ -1,4 +1,5 @@
 'use server'
+import { logger } from '@/lib/logger'
 
 import { auth } from '@/auth'
 import { connectToDatabase } from '@/lib/db'
@@ -118,7 +119,10 @@ export async function startPhoneVerification(input: {
     }
   } catch (error) {
     if (error instanceof TawkedError) {
-      console.error('Tawked start failed:', error.code, error.status)
+      logger.error('Tawked start failed', {
+        code: error.code,
+        status: error.status,
+      })
       return { success: false, message: tawkedErrorMessage(error.code) }
     }
     return { success: false, message: formatError(error) }
@@ -234,7 +238,10 @@ export async function verifyPhoneCode(input: {
     }
   } catch (error) {
     if (error instanceof TawkedError) {
-      console.error('Tawked check failed:', error.code, error.status)
+      logger.error('Tawked check failed', {
+        code: error.code,
+        status: error.status,
+      })
       return { success: false, message: tawkedErrorMessage(error.code) }
     }
     return { success: false, message: formatError(error) }

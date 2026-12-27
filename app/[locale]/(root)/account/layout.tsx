@@ -5,6 +5,10 @@ import { getLocale } from 'next-intl/server'
 import { auth } from '@/auth'
 import { localizedPath } from '@/lib/utils'
 
+export const metadata = {
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
+}
+
 export default async function AccountLayout({
   children,
 }: {

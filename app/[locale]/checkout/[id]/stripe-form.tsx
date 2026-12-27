@@ -7,7 +7,6 @@ import {
 import { FormEvent, useState } from 'react'  
 import { Button } from '@/components/ui/button'
 import ProductPrice from '@/components/shared/product/product-price'
-// import useSettingStore from '@/hooks/use-setting-store'
 import { useTranslations } from 'next-intl'
 
   
@@ -26,7 +25,6 @@ export default function StripeForm({
     const [errorMessage, setErrorMessage] = useState<string>()
     const [email, setEmail] = useState<string>()
 
-    // const { setting: { site } } = useSettingStore()
     const t = useTranslations()
    
     // Use the current browser origin so Stripe redirects back to the same host.

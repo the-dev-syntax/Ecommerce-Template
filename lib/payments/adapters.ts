@@ -13,7 +13,11 @@ import {
 } from './stripe'
 
 export interface PaymentAdapter {
-  createOrder?: (amount: number, currency: string) => Promise<{ id: string }>
+  createOrder?: (
+    amount: number,
+    currency: string,
+    orderId?: string
+  ) => Promise<{ id: string }>
   captureOrder?: (orderId: string) => Promise<Record<string, unknown>>
   createIntent?: (input: {
     amount: number
@@ -35,7 +39,8 @@ export const paymentAdapters: Record<string, PaymentAdapter> = {
     retrieveIntent: retrieveStripeIntent,
   },
   paypal: {
-    createOrder: (amount, currency) => paypal.createOrder(amount, currency),
+    createOrder: (amount, currency, orderId) =>
+      paypal.createOrder(amount, currency, orderId),
     captureOrder: (orderId) => paypal.capturePayment(orderId),
   },
   moyasar: {

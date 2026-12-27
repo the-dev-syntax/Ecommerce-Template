@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import { sendPaymentRecoveryEmail } from '@/emails'
 import { connectToDatabase } from '@/lib/db'
 import Order, { type OrderWithUser } from '@/lib/db/models/order.model'
@@ -318,7 +319,7 @@ async function notifyRecoveryOutcome(input: {
         },
         { $unset: { recoveryNotifiedStatus: 1, recoveryNotifiedAt: 1 } }
       )
-      console.error(
+      logger.error(
         'Payment recovery customer email failed:',
         error instanceof Error ? error.name : 'Unknown error'
       )
@@ -326,7 +327,7 @@ async function notifyRecoveryOutcome(input: {
   } catch (error) {
     // A notification failure must never undo a confirmed refund or a manual
     // review state.
-    console.error(
+    logger.error(
       'Payment recovery notification failed:',
       error instanceof Error ? error.name : 'Unknown error'
     )

@@ -42,13 +42,10 @@ interface ProductFormUIProps {
 
  const ProductFormUI = ({ form, onSubmit, isSubmitting, type }: ProductFormUIProps) => {
 
-  // const { toast } = useToast()
- 
   const images = form.watch('images')
   const taxCategory = form.watch('taxCategory') ?? 'S'
   
   const t = useTranslations()
-//   console.log(form.formState.errors)
   return (
     <Form {...form}>
       <form

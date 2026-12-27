@@ -52,7 +52,6 @@ const main = async () => {
     // Refuse before deleting anything when it is still incomplete.
     if (useProduction) assertProductionDataReady(productionData)
 
-    // console.log("Seeding DB:", process.env.MONGODB_URI);
     const { products, users, reviews, webPages, settings } = data
 
     await connectToDatabase(process.env.MONGODB_URI)

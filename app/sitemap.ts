@@ -17,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const webPages = await getAllWebPagesForSitemap();
 
-  const staticPaths = [ '', '/search', '/cart'];
+  const staticPaths = ['', '/search'];
 
   const staticUrls = staticPaths.flatMap((path) =>
     locales.map((locale) => ({

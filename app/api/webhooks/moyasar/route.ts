@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import mongoose from 'mongoose'
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
     const webhookSecret = getMoyasarWebhookSecret()
 
     if (!webhookSecret) {
-      console.error('Moyasar webhook secret is not configured')
+      logger.error('Moyasar webhook secret is not configured')
       return new NextResponse('Webhook secret not configured', { status: 503 })
     }
 
@@ -103,7 +104,7 @@ export async function POST(req: NextRequest) {
 
     const orderId = payment.metadata?.orderId
     if (!orderId || !mongoose.isValidObjectId(orderId)) {
-      console.error('Moyasar webhook payment has no valid order metadata')
+      logger.error('Moyasar webhook payment has no valid order metadata')
       return respond('ignored', 'Missing order metadata')
     }
     await attachPaymentEventOrder(paymentEventId, orderId)
@@ -208,7 +209,7 @@ export async function POST(req: NextRequest) {
         })
         await queueZatcaForInvoice(String(creditNote._id))
       } catch (error) {
-        console.error(
+        logger.error(
           'Moyasar webhook credit note failed:',
           error instanceof Error ? error.message : 'Unknown error'
         )
@@ -217,7 +218,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (order.paymentMethod !== 'Moyasar') {
-      console.error('Moyasar webhook received for a non-Moyasar order')
+      logger.error('Moyasar webhook received for a non-Moyasar order')
       return respond('ignored', 'Order is not a Moyasar order')
     }
 
@@ -310,7 +311,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (payment.amount !== toMoyasarAmount(order.totalPrice)) {
-      console.error('Moyasar webhook amount does not match the order total')
+      logger.error('Moyasar webhook amount does not match the order total')
       return respond('ignored', 'Amount mismatch')
     }
 
@@ -318,7 +319,7 @@ export async function POST(req: NextRequest) {
       payment.currency.toUpperCase() !==
       (order.currency || 'SAR').toUpperCase()
     ) {
-      console.error('Moyasar webhook currency does not match the order')
+      logger.error('Moyasar webhook currency does not match the order')
       return respond('ignored', 'Currency mismatch')
     }
 
@@ -343,7 +344,7 @@ export async function POST(req: NextRequest) {
       'failed',
       error instanceof Error ? error.message : 'Unknown error'
     )
-    console.error('Moyasar webhook fulfillment failed:', error)
+    logger.error('Moyasar webhook fulfillment failed:', error)
     return new NextResponse('Fulfillment failed', { status: 500 })
   }
 }

@@ -55,3 +55,9 @@ jobs:
       - run: npm test
 
       - run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=3072
+
+      - run: npm run check:client-bundle
+
+      - run: npm audit --omit=dev --audit-level=high

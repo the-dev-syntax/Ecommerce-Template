@@ -50,4 +50,6 @@ export const MAX_OTP_ATTEMPTS = 5;
 export const OTP_LOCKOUT_TIME = 15 * 60 * 1000;
 
 export const MAX_BROWSING_HISTORY = 50;
+// Version stored with each sign-up's terms/privacy acceptance evidence.
+export const CURRENT_TERMS_VERSION = '2026-12';
 export const DATE_RANGE_KEY = 'admin-overview-date-range'

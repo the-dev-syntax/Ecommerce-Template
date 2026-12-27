@@ -14,6 +14,7 @@ import { auth } from '@/auth'
 import { getSetting } from './setting.actions'
 import { revalidateAllLocales } from '../utils-serverOnly'
 import { limitCatalogReadsByIP } from '../rate-limit'
+import { logAdminAudit } from '../audit'
 
 // Categories/tags are read on every header/search render but only change when
 // an admin edits a product. Cache them briefly per server instance.
@@ -296,7 +297,7 @@ export async function getAllTags() {
 // DELETE PRODUCT - ADMIN
 export async function deleteProduct(id: string) {
   const session = await auth()
-      if(session?.user.role !== "admin")
+      if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
         throw new Error('Admin permission required')
   try {
     await connectToDatabase()
@@ -321,7 +322,20 @@ export async function deleteProduct(id: string) {
 
     const res = await Product.findByIdAndDelete(id)
     if (!res) throw new Error('Product not found')
-      //success ==> refresh the page
+
+    await logAdminAudit({
+      actor: session.user,
+      action: 'product.delete',
+      entityType: 'Product',
+      entityId: id,
+      before: {
+        name: res.name,
+        slug: res.slug,
+        price: res.price,
+        countInStock: res.countInStock,
+        isPublished: res.isPublished,
+      },
+    })
   
     clearProductFacetCache()
     await revalidateAllLocales(`/admin/products`)
@@ -349,7 +363,7 @@ export async function getAllProductsForAdmin({
 }) {
   await connectToDatabase()
   const session = await auth()
-      if(session?.user.role !== "admin")
+      if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
         throw new Error('Admin permission required')
 
   const {
@@ -404,13 +418,27 @@ export async function getAllProductsForAdmin({
 // CREATE PRODUCT - ADMIN
 export async function createProduct(data: IProductInput) {
   const session = await auth()
-  if (session?.user.role !== "admin")
+  if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
     throw new Error('Admin permission required')
   try {    
     await connectToDatabase()
 
     const product = ProductInputSchema.parse(data)
-    await Product.create(normalizeProductVariants(product))
+    const created = await Product.create(normalizeProductVariants(product))
+
+    await logAdminAudit({
+      actor: session.user,
+      action: 'product.create',
+      entityType: 'Product',
+      entityId: String(created._id),
+      after: {
+        name: created.name,
+        slug: created.slug,
+        price: created.price,
+        countInStock: created.countInStock,
+        isPublished: created.isPublished,
+      },
+    })
  
     clearProductFacetCache()
     await revalidateAllLocales(`/admin/products`)
@@ -427,7 +455,7 @@ export async function createProduct(data: IProductInput) {
 // UPDATE PRODUCT - ADMIN
 export async function updateProduct(data: z.infer<typeof ProductUpdateSchema>) {
   const session = await auth()
-  if (session?.user.role !== 'admin')
+  if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
     throw new Error('Admin permission required')
   try {
     await connectToDatabase()
@@ -591,6 +619,29 @@ export async function updateProduct(data: z.infer<typeof ProductUpdateSchema>) {
       })
     }
 
+    await logAdminAudit({
+      actor: session.user,
+      action: 'product.update',
+      entityType: 'Product',
+      entityId: product._id,
+      before: {
+        name: existing.name,
+        slug: existing.slug,
+        price: existing.price,
+        listPrice: existing.listPrice,
+        isPublished: existing.isPublished,
+        countInStock: existing.countInStock,
+      },
+      after: {
+        name: update.name,
+        slug: update.slug,
+        price: update.price,
+        listPrice: update.listPrice,
+        isPublished: update.isPublished,
+        countInStock: updated.countInStock,
+      },
+    })
+
     clearProductFacetCache()
     await revalidateAllLocales(`/admin/products`)
     await revalidateAllLocales(`/admin/inventory`)
@@ -607,7 +658,7 @@ export async function updateProduct(data: z.infer<typeof ProductUpdateSchema>) {
 // GET ONE PRODUCT BY ID - ADMIN
 export async function getProductById(productId: string) {
   const session = await auth()
-  if (session?.user.role !== 'admin')
+  if (session?.user.role !== 'admin' || !session.user.twoFactorEnabled)
     throw new Error('Admin permission required')
 
   await connectToDatabase()
@@ -618,7 +669,6 @@ export async function getProductById(productId: string) {
 // GET ALL SLUGS OF PRODUCTS - PUBLIC
 export async function getAllProductSlugs() {
   await connectToDatabase()
-  // const slugs = await Product.find({}, 'slug -_id').lean(); or 
     const slugs = await Product.find({ isPublished: true }).select({
       slug: 1,
       _id: 0,

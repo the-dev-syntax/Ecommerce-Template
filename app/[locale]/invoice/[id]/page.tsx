@@ -16,7 +16,10 @@ import { formatCurrency } from '@/lib/utils'
 
 export async function generateMetadata() {
   const t = await getTranslations({ locale: 'ar' })
-  return { title: t('Tax Invoice') }
+  return {
+    title: t('Tax Invoice'),
+    robots: { index: false, follow: false },
+  }
 }
 
 export default async function InvoicePage(props: {

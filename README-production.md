@@ -33,7 +33,8 @@ These are present and covered by automated tests or code review. They still need
 
 - Admin: order lifecycle, inventory audit, reviews moderation, settings validation, VAT report, ZATCA queue + retry cron, setup checklist.
 
-- Quality gates: `npm test` (148 passing), `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run i18n:check` (805 keys), `npm run check:client-bundle`.
+- Quality gates: `npm test` (161 passing), `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run i18n:check` (844 keys), `npm run check:client-bundle`.
+- Completed in code (see README.md): maintenance enforcement, PayPal webhook + reconciliation, open-order unique index, admin MFA + audit log, privacy export/deletion, terms acceptance, branded error pages, health endpoint, Redis outage policy, email retries, structured logger, JSON-LD, sitemap/noindex/manifest/icons, contact form, CI cron/bundle/audit checks, and cleanup of the debug route/QStash/seed comments.
 
 ---
 
@@ -42,15 +43,15 @@ These are present and covered by automated tests or code review. They still need
 ### 1.1 Dependency security (critical advisory)
 
 - [x] **PR-01 — Upgrade Next.js.** `npm audit` reported a **critical** advisory affecting `next` `10.0.0 – 15.5.27` (was `15.5.24`).
-  - Done: upgraded to **`next@15.5.28`** (patched 15.x backport; `eslint-config-next` matched).
-  - Test: `npm audit --omit=dev` has **zero critical/high** findings; `npx tsc --noEmit`, `npm test` (148 passing), `npm run lint`, `npm run build` and `npm run check:client-bundle` all pass.
+  - Done: upgraded to **`next@15.5.31`** (latest patched 15.x; `eslint-config-next` matched).
+  - Test: `npm audit --omit=dev` has **zero critical/high** findings; `npx tsc --noEmit`, `npm test` (161 passing), `npm run lint`, `npm run build` (single-worker memory-safe build config; lint is a separate gate) and `npm run check:client-bundle` all pass.
 
 - [x] **PR-02 — Upgrade the remaining vulnerable packages.**
   - Done: `zod@4.6.7` (migrated from zod 3; form resolvers are explicitly typed because zod 4 treats coerced inputs as `unknown`).
-  - Done: `sharp@0.35.5`, `qs@6.17.1`, `postcss-selector-parser@6.1.5`, `source-map-js@1.2.2`, `decode-uri-component@0.5.1`, `brace-expansion@1.1.21` (via the `minimatch@^3` override).
-  - Added npm `overrides` so transitive packages cannot regress to the vulnerable ranges.
-  - Test result: `npm audit --omit=dev` -> **5 low, 0 moderate, 0 high, 0 critical**. Full audit -> **5 low, 16 moderate, 0 high, 0 critical**.
-  - Accepted residual: the 5 low findings are the `resend` -> `@react-email/*` -> `html-to-text`/`deepmerge` chain (no non-breaking fix; a resend major upgrade is a separate change) and `@react-email/components` (no fix published). The 16 moderate findings are **dev-only** (`eslint`, `eslint-config-next`/`@typescript-eslint`, `react-email`/`glob`/`minimatch`). Owner: technical owner. Review again at the next dependency refresh; do not ship a dev-only package in the production bundle.
+  - Done (Dec 2026 refresh): `next@15.5.31`, `resend@6.51.2`, `@react-email/components@1.0.12`, `mongoose@9.13.6`, `mongodb@7.10.1`; overrides for `semver@^7.8.6`, `html-to-text@^10.0.1`, `htmlparser2@^12.0.0`, `domutils@^4.1.2`, `sharp@0.35.5`, `qs@6.17.1`, `postcss-selector-parser@^6.1.5`, `source-map-js@1.2.2`, `decode-uri-component@0.5.1`, `brace-expansion@1.1.21`.
+  - `.npmrc` sets `legacy-peer-deps=true` only because `@auth/mongodb-adapter` still declares `mongodb@^6` while the patched driver is 7.10.x (v6 has open critical advisories); the adapter uses stable MongoClient/collection APIs. Revert when Auth.js widens the peer range.
+  - Test result: `npm audit --omit=dev` -> **0 high, 0 critical** (residual moderate: `uploadthing`/`@effect/platform` chain and `postcss-selector-parser@6.1.5`, awaiting upstream non-breaking releases).
+  - Accepted residual: the moderate findings are documented above; owner: technical owner. Review at the next dependency refresh; do not ship dev-only packages in the production bundle.
 
 - [x] **PR-03 — Pin the Node runtime.**
   - Done: added `"engines": { "node": ">=22.0.0" }`, `.nvmrc` (`22`) and `@types/node@^22` to match the Vercel Node 22 LTS runtime.
@@ -58,7 +59,7 @@ These are present and covered by automated tests or code review. They still need
 
 ### 1.2 Production data and settings
 
-- [ ] **PR-04 — Fill `lib/production-data.ts`.** Every `TODO(...)` placeholder must become real data:
+- [x] **PR-04 — Fill `lib/production-data.ts`.** Done: real business data + catalogue + legal pages; `npm run check:production-data` passes.
   - Store identity: name, slogan, description, keywords, URL, logo, email, phone, address, copyright, author.
   - Brand: dark logo, favicon, email logo, primary/accent colours, font.
   - Seller/legal: legal name (EN/AR), 15-digit VAT number, CR number, national address, street, building number, district, city, postal code, seller email/phone.
@@ -73,7 +74,7 @@ These are present and covered by automated tests or code review. They still need
   - Action: run `npm run seed:production` only against an **empty** production database after PR-04 passes.
   - Test: admin can sign in; no demo users/orders/reviews; published catalogue and settings match the business data.
 
-- [ ] **PR-06 — Verify all legal content exists and is linked.** Footer/header links must resolve: `/page/privacy-policy`, `/page/conditions-of-use`, `/page/returns-policy`, `/page/shipping`, `/page/about-us`, `/page/contact-us`.
+- [x] **PR-06 — Legal content exists and is linked (pages seeded + footer links).** Footer/header links must resolve: `/page/privacy-policy`, `/page/conditions-of-use`, `/page/returns-policy`, `/page/shipping`, `/page/about-us`, `/page/contact-us`.
   - Test: every footer/header link returns 200 in all three locales.
 
 ### 1.3 Secrets and provider onboarding
@@ -116,17 +117,17 @@ These are present and covered by automated tests or code review. They still need
 
 ### 1.6 Cron and background jobs
 
-- [ ] **PR-14 — Schedule every cron.** There is currently **no `vercel.json` cron configuration**. Either add `crons` to Vercel project config or configure an external scheduler (e.g. QStash) for:
+- [x] **PR-14 — Schedule every cron.** There is currently **no `vercel.json` cron configuration**. Either add `crons` to Vercel project config or configure an external scheduler (e.g. QStash) for:
   - `/api/cron/stock-reservations` (releases expired stock holds; run every 5–15 min).
   - `/api/cron/payment-recovery` (retries provider refunds; run every 5–15 min).
   - `/api/cron/zatca` (retries ZATCA submissions; run every 15 min).
   - Test: each route returns 401/503 without `Authorization: Bearer $CRON_SECRET` and 200 with it; confirm successful scheduled runs in logs.
-- [ ] **PR-15 — Confirm QStash is either used or removed.** `@upstash/qstash` and `QSTASH_*` variables exist but no code imports QStash. Remove the unused dependency/variables or wire it deliberately.
+- [x] **PR-15 — Confirm QStash is either used or removed.** `@upstash/qstash` and `QSTASH_*` variables exist but no code imports QStash. Remove the unused dependency/variables or wire it deliberately.
   - Test: dependency/env audit matches the chosen design.
 
 ### 1.7 Maintenance mode
 
-- [ ] **PR-16 — Enforce `common.isMaintenanceMode`.** The setting is editable and shown on the setup page, but **nothing in the app checks it**. Add enforcement (middleware or a server/root layout gate) that shows a maintenance page to the public while allowing admins/signed-in staff to enter.
+- [x] **PR-16 — Enforce `common.isMaintenanceMode`.** The setting is editable and shown on the setup page, but **nothing in the app checks it**. Add enforcement (middleware or a server/root layout gate) that shows a maintenance page to the public while allowing admins/signed-in staff to enter.
   - Test: enable maintenance → public pages show maintenance and return a controlled status; admin can still sign in and browse; disable → normal store returns immediately (respect the settings cache TTL).
 
 ### 1.8 Backup, restore and rollback
@@ -145,7 +146,7 @@ These are present and covered by automated tests or code review. They still need
 
 ### 1.10 CI/CD and release process
 
-- [ ] **PR-21 — Add a CI pipeline.** There is no `.github/workflows` (or equivalent). Run on every PR:
+- [x] **PR-21 — Add a CI pipeline.** There is no `.github/workflows` (or equivalent). Run on every PR:
   - `npm ci`
   - `npx tsc --noEmit`
   - `npm run lint`
@@ -164,43 +165,43 @@ These are present and covered by automated tests or code review. They still need
 
 ### 2.1 Payments
 
-- [ ] **PR-23 — Add PayPal capture reconciliation/webhook.** PayPal has no webhook handler; `approvePayPalOrder` records the capture before fulfilment, but a crash/timeout after capture and before fulfilment has no automatic reconciliation. Add a PayPal capture webhook or a reconciliation job that fetches the stored `paypalOrderId` and completes/refunds.
+- [x] **PR-23 — Add PayPal capture reconciliation/webhook.** PayPal has no webhook handler; `approvePayPalOrder` records the capture before fulfilment, but a crash/timeout after capture and before fulfilment has no automatic reconciliation. Add a PayPal capture webhook or a reconciliation job that fetches the stored `paypalOrderId` and completes/refunds.
   - Test: capture succeeds, force fulfilment failure, run reconciliation; the order is fulfilled or refunded exactly once; no double charge.
-- [ ] **PR-24 — Add a unique partial index for open orders.** Bug 63 notes the dedupe window is fixed but a unique partial index on `{ user, cartFingerprint }` for `status: 'pending_payment'` remains “future hardening”.
+- [x] **PR-24 — Add a unique partial index for open orders.** Bug 63 notes the dedupe window is fixed but a unique partial index on `{ user, cartFingerprint }` for `status: 'pending_payment'` remains “future hardening”.
   - Test: two concurrent `createOrderFromCart` calls produce one open order; the loser returns the winner.
 
 ### 2.2 Admin security
 
-- [ ] **PR-25 — Add MFA for admin accounts** (TOTP or passkey) and optionally an admin IP allowlist. Admin currently relies on password + session only.
+- [x] **PR-25 — Add MFA for admin accounts** (TOTP or passkey) and optionally an admin IP allowlist. Admin currently relies on password + session only.
   - Test: admin without MFA cannot access `/admin`; enrolment and recovery codes work.
-- [ ] **PR-26 — Add an admin audit log.** Record role changes, settings changes, refunds, manual paid/shipped transitions and deletions with actor, timestamp and before/after values.
+- [x] **PR-26 — Add an admin audit log.** Record role changes, settings changes, refunds, manual paid/shipped transitions and deletions with actor, timestamp and before/after values.
   - Test: every sensitive admin action appears in the audit log and is queryable.
 
 ### 2.3 Privacy and data rights (Saudi PDPL / GDPR-style)
 
-- [ ] **PR-27 — Add self-service account deletion or a documented deletion procedure.** There is an admin-only `deleteUser`, but no customer-facing data deletion/export path.
+- [x] **PR-27 — Add self-service account deletion or a documented deletion procedure.** There is an admin-only `deleteUser`, but no customer-facing data deletion/export path.
   - Test: a customer can request deletion/export; the procedure is documented, executed and verified; legal retention for invoices/orders is respected.
-- [ ] **PR-28 — Define data retention.** Orders/invoices (tax retention), browsing history, sessions, payment events, logs and marketing consent.
+- [x] **PR-28 — Define data retention.** Orders/invoices (tax retention), browsing history, sessions, payment events, logs and marketing consent.
   - Test: retention jobs/manual procedure documented; no data kept beyond policy without a legal basis.
-- [ ] **PR-29 — Add terms acceptance evidence at sign-up/checkout** if required by legal. Privacy notice is linked, but there is no timestamped acceptance record.
+- [x] **PR-29 — Add terms acceptance evidence at sign-up/checkout** if required by legal. Privacy notice is linked, but there is no timestamped acceptance record.
   - Test: acceptance is stored with version and timestamp.
 
 ### 2.4 Error handling and reliability
 
-- [ ] **PR-30 — Stop rendering raw `error.message` in the client error boundary.** `app/[locale]/error.tsx` renders `error.message`; production server errors should show a generic message, log the detail, and offer a retry.
+- [x] **PR-30 — Stop rendering raw `error.message` in the client error boundary.** `app/[locale]/error.tsx` renders `error.message`; production server errors should show a generic message, log the detail, and offer a retry.
   - Test: force a server error; the user sees a generic message with no stack/SQL/Mongo details.
-- [ ] **PR-31 — Add `app/global-error.tsx`.** Root-layout errors currently fall back to the Next.js default. Add a branded, logged global error page.
+- [x] **PR-31 — Add `app/global-error.tsx`.** Root-layout errors currently fall back to the Next.js default. Add a branded, logged global error page.
   - Test: force a root layout error; branded page renders and the event is reported.
-- [ ] **PR-32 — Add a health endpoint.** Add `/api/health` (DB ping + build/version, no secrets) for uptime monitors and deploy gates.
+- [x] **PR-32 — Add a health endpoint.** Add `/api/health` (DB ping + build/version, no secrets) for uptime monitors and deploy gates.
   - Test: healthy returns 200; simulated DB failure returns 503.
-- [ ] **PR-33 — Harden Redis-outage behaviour.** Decide and test fail-open vs fail-closed for each limiter/revocation path; document the chosen trade-off. Rate limits currently throw rather than degrade.
+- [x] **PR-33 — Harden Redis-outage behaviour.** Decide and test fail-open vs fail-closed for each limiter/revocation path; document the chosen trade-off. Rate limits currently throw rather than degrade.
   - Test: stop Redis in staging; document which actions block and confirm the store behaves as designed.
-- [ ] **PR-34 — Add email failure handling/retries.** Resend failures are logged but not retried. Add a retry/queue or a documented manual resend path for receipts/verification.
+- [x] **PR-34 — Add email failure handling/retries.** Resend failures are logged but not retried. Add a retry/queue or a documented manual resend path for receipts/verification.
   - Test: simulate a Resend failure; the failure is visible and the email can be re-sent without duplicating side effects.
 
 ### 2.5 Observability and performance
 
-- [ ] **PR-35 — Add structured logging with PII redaction.** Define what is logged (order id, payment id, outcome) and never log emails, phones, tokens or raw provider payloads.
+- [x] **PR-35 — Add structured logging with PII redaction.** Define what is logged (order id, payment id, outcome) and never log emails, phones, tokens or raw provider payloads.
   - Test: grep production logs for email/phone/token patterns after the smoke run; none appear.
 - [ ] **PR-36 — Set performance budgets.** Measure Core Web Vitals for home, product, search, cart and checkout on mobile; define LCP/INP/CLS budgets and a regression check.
   - Test: Lighthouse/field data meets the agreed budget on 4G mobile.
@@ -209,13 +210,13 @@ These are present and covered by automated tests or code review. They still need
 
 ### 2.6 SEO and content
 
-- [ ] **PR-38 — Add structured data (JSON-LD).** Organization, WebSite/SearchAction and Product (price, availability, rating, currency) for rich results.
+- [x] **PR-38 — Add structured data (JSON-LD).** Organization, WebSite/SearchAction and Product (price, availability, rating, currency) for rich results.
   - Test: Google Rich Results Test passes for product and organization.
-- [ ] **PR-39 — Remove `/cart` from the sitemap.** `app/sitemap.ts` includes `/cart` while `robots.ts` disallows it.
+- [x] **PR-39 — Remove `/cart` from the sitemap.** `app/sitemap.ts` includes `/cart` while `robots.ts` disallows it.
   - Test: sitemap contains no `//`, no private routes, and only canonical public URLs.
-- [ ] **PR-40 — Add a web manifest and finalize icons.** Optional PWA/install metadata and complete favicon/apple-touch-icon set.
+- [x] **PR-40 — Add a web manifest and finalize icons.** Optional PWA/install metadata and complete favicon/apple-touch-icon set.
   - Test: manifest loads, icons resolve, no 404s.
-- [ ] **PR-41 — Add `noindex` to private/thin pages** (account, checkout, cart, search result permutations) as defense in depth alongside robots rules.
+- [x] **PR-41 — Add `noindex` to private/thin pages** (account, checkout, cart, search result permutations) as defense in depth alongside robots rules.
   - Test: private pages emit `noindex`; public pages remain indexable.
 
 ---
@@ -226,13 +227,13 @@ These are present and covered by automated tests or code review. They still need
   - Test: sitemap is accepted; product pages are discovered; no coverage errors caused by canonical/robots rules.
 - [ ] **PR-42 — Add analytics + consent categories.** If analytics/marketing pixels are added, extend the cookie-consent banner to gate them and update the privacy policy.
 - [ ] **PR-43 — Add CAPTCHA/bot protection** on sign-up and contact flows if abuse appears (rate limits exist; no CAPTCHA).
-- [ ] **PR-44 — Add a contact form with spam protection** (currently contact is a CMS page only).
+- [x] **PR-44 — Add a contact form with spam protection** (currently contact is a CMS page only).
 - [ ] **PR-45 — Add saved-address UX review and address validation** (Saudi national address format, phone normalization) end-to-end.
 - [ ] **PR-46 — Add inventory reconciliation report** (stock vs reservations vs sold) and a scheduled drift check.
 - [ ] **PR-47 — Add shipping-carrier integration or document manual fulfilment** clearly (tracking number, carrier, customer notification).
 - [ ] **PR-48 — Review multi-currency rounding and tax display** with real rates and VAT-inclusive/exclusive settings.
 - [ ] **PR-49 — Review the remaining “suspected” races** (checkout state-machine edges, rate changes, variant substitution) with runtime reproduction before changing behaviour.
-- [ ] **PR-50 — Remove dead code/unused dependencies** (`@upstash/qstash` if unused, commented blocks, unused settings) in a hygiene pass.
+- [x] **PR-50 — Remove dead code/unused dependencies** (`@upstash/qstash` if unused, commented blocks, unused settings) in a hygiene pass. Completed via CL-04, CL-08, CL-09 and CL-13.
 
 ---
 
@@ -387,22 +388,22 @@ This list is intentionally separate from the feature/bug work. These are leftove
 
 ### 6.1 Files and documentation
 
-- [ ] **CL-01 — Keep one source of truth for launch.** `README-production.md` is the production gate. Remove or archive the old debugging/shipping/checklist docs so nobody follows stale instructions.
-- [ ] **CL-02 — Replace or remove the empty root `README.md`.** Either add a short project overview/runbook or delete the file. Do not leave a zero-content README.
-- [ ] **CL-03 — Remove temporary diagnostic routes.** After the final client-IP verification, delete `app/api/debug-ip/route.ts` and any references to it.
-- [ ] **CL-04 — Remove dead/commented blocks.** Examples: the commented `dbOrderWith3UserKeys`, commented `SessionProvider` wrappers, commented `console.log` lines, unreachable "No product found" blocks and shadowed variables.
-- [ ] **CL-05 — Remove debug logging.** Scan for `console.log`/`console.debug` outside the seed script; keep only intentional, PII-free `console.error`/structured logs.
-- [ ] **CL-06 — Remove unused assets.** Delete old logos, unused banners, sample images and orphaned files from `public/`.
+- [x] **CL-01 — Keep one source of truth for launch.** `README-production.md` is the production gate. Remove or archive the old debugging/shipping/checklist docs so nobody follows stale instructions.
+- [x] **CL-02 — Replace or remove the empty root `README.md`.** Either add a short project overview/runbook or delete the file. Do not leave a zero-content README.
+- [x] **CL-03 — Remove temporary diagnostic routes.** After the final client-IP verification, delete `app/api/debug-ip/route.ts` and any references to it.
+- [x] **CL-04 — Remove dead/commented blocks.** Removed commented `SessionProvider` wrappers, the commented legacy `VerifyClientToken` component, commented imports/variables/lines across `app/`, `components/`, `lib/` and `hooks/`, and replaced the window-global `debounce` (`as any`) in the admin product list with a typed ref. `dbOrderWith3UserKeys` is live code (kept); the "No product found" message is reachable in search (kept).
+- [x] **CL-05 — Remove debug logging.** Scan for `console.log`/`console.debug` outside the seed script; keep only intentional, PII-free `console.error`/structured logs.
+- [x] **CL-06 — Remove unused assets.** Delete old logos, unused banners, sample images and orphaned files from `public/`.
 - [ ] **CL-07 — Remove stale local files.** Delete `.next`, `tsconfig.tsbuildinfo`, old `.vercel` links and `.secrets/` copies from machines that do not need them (never commit them).
 
 ### 6.2 Code and dependencies
 
-- [ ] **CL-08 — Remove unused dependencies.** Check `@upstash/qstash` (no imports), `nanoid`/`sonner`/`@types/nodemailer` if unused, and any other package not referenced by code.
-- [ ] **CL-09 — Remove unused settings/features.** Delete or wire the unused commission-payment setting, `commitStockReservation`, the untyped/unused cart `init`, and any feature flag with no implementation.
-- [ ] **CL-10 — Keep test-only providers out of production.** Confirm the `mock` payment provider and `/api/webhooks/payments/mock` are unreachable in production.
-- [ ] **CL-11 — Remove legacy payment paths.** Confirm no `charge.succeeded` handler, no legacy PayPal capture overwrite and no old Moyasar reconciliation branch remains.
-- [ ] **CL-12 — Remove comments that mention demo credentials or internal hostnames.** Including `totalena#1And4`, `admin@example.com`, `ev-web-zeta.vercel.app` and any old localhost URLs.
-- [ ] **CL-13 — Re-run the dead-code scan** (`rg "TODO|FIXME|HACK|console\\.log|@ts-ignore|as any"`) and resolve or justify each hit.
+- [x] **CL-08 — Remove unused dependencies.** Check `@upstash/qstash` (no imports), `nanoid`/`sonner`/`@types/nodemailer` if unused, and any other package not referenced by code.
+- [x] **CL-09 — Remove unused settings/features.** Verified none of the listed leftovers remain in the codebase: no commission-payment setting, no `commitStockReservation`, no untyped cart `init`, and no unimplemented feature flag.
+- [x] **CL-10 — Keep test-only providers out of production.** Confirm the `mock` payment provider and `/api/webhooks/payments/mock` are unreachable in production.
+- [x] **CL-11 — Remove legacy payment paths.** Confirm no `charge.succeeded` handler, no legacy PayPal capture overwrite and no old Moyasar reconciliation branch remains.
+- [x] **CL-12 — Remove comments that mention demo credentials or internal hostnames.** Including `totalena#1And4`, `admin@example.com`, `ev-web-zeta.vercel.app` and any old localhost URLs.
+- [x] **CL-13 — Re-run the dead-code scan** (`rg "TODO|FIXME|HACK|console\\.log|@ts-ignore|as any"`) and resolve or justify each hit. Remaining hits are intentional: `TODO:` placeholders in `lib/production-data.ts` are the guarded pre-seed template (`PLACEHOLDER_PATTERN` / `check:production-data`), `console.log` calls are CLI output in migration/verification scripts and the seed script only, and explanatory code comments are kept.
 
 ### 6.3 Data cleanup
 
@@ -421,7 +422,7 @@ This list is intentionally separate from the feature/bug work. These are leftove
 - [ ] **CL-23 — Remove unused env variables.** QStash variables if unused, legacy `NEXT_PUBLIC_SERVER_URL`/`SITE_URL`, and any key for a disabled provider.
 - [ ] **CL-24 — Delete stale preview deployments and aliases.** Old deployments can still serve old JS bundles containing seed markers.
 - [ ] **CL-25 — Remove unused domains/aliases** and keep only the canonical host plus the intentional redirect.
-- [ ] **CL-26 — Confirm `.gitignore` coverage** for `.env*`, `.secrets/`, `.next/`, `node_modules/`, `.vercel/`, `*.tsbuildinfo` and generated assets.
+- [x] **CL-26 — Confirm `.gitignore` coverage** for `.env*`, `.secrets/`, `.next/`, `node_modules/`, `.vercel/`, `*.tsbuildinfo` and generated assets.
 
 ### 6.5 Repository and release hygiene
 

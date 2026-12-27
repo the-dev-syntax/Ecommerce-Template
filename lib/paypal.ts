@@ -3,7 +3,12 @@ const base = process.env.PAYPAL_API_URL || 'https://api-m.sandbox.paypal.com'
 export type PayPalCapture = {
   id: string
   status?: string
+  custom_id?: string
+  invoice_id?: string
   amount?: { value?: string; currency_code?: string }
+  supplementary_data?: {
+    related_ids?: { order_id?: string }
+  }
 }
 
 export type PayPalOrderResponse = {
@@ -11,8 +16,20 @@ export type PayPalOrderResponse = {
   status?: string
   payer?: { email_address?: string }
   purchase_units?: Array<{
+    custom_id?: string
+    invoice_id?: string
     payments?: { captures?: PayPalCapture[] }
   }>
+}
+
+export type PayPalWebhookEvent = {
+  id: string
+  event_type: string
+  resource_type?: string
+  resource?: PayPalCapture & {
+    status_details?: unknown
+  }
+  summary?: string
 }
 
 export function firstPayPalCapture(order: unknown): PayPalCapture | null {
@@ -28,7 +45,11 @@ export function isPayPalAlreadyCaptured(error: unknown): boolean {
 }
 
 export const paypal = {
-  createOrder: async function createOrder(price: number, currency = 'USD') {
+  createOrder: async function createOrder(
+    price: number,
+    currency = 'USD',
+    orderId?: string
+  ) {
     const accessToken = await generateAccessToken()
     const url = `${base}/v2/checkout/orders`
     const response = await fetch(url, {
@@ -41,6 +62,9 @@ export const paypal = {
         intent: 'CAPTURE',
         purchase_units: [
           {
+            ...(orderId
+              ? { custom_id: orderId, invoice_id: orderId.slice(0, 127) }
+              : {}),
             amount: {
               currency_code: currency.toUpperCase(),
               value: price.toFixed(2),
@@ -50,6 +74,40 @@ export const paypal = {
       }),
     })
     return handleResponse(response)
+  },
+  verifyWebhookSignature: async function verifyWebhookSignature(input: {
+    authAlgo: string
+    certUrl: string
+    transmissionId: string
+    transmissionSig: string
+    transmissionTime: string
+    webhookEvent: unknown
+    webhookId: string
+  }): Promise<boolean> {
+    const accessToken = await generateAccessToken()
+    const response = await fetch(
+      `${base}/v1/notifications/verify-webhook-signature`,
+      {
+        method: 'post',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          auth_algo: input.authAlgo,
+          cert_url: input.certUrl,
+          transmission_id: input.transmissionId,
+          transmission_sig: input.transmissionSig,
+          transmission_time: input.transmissionTime,
+          webhook_id: input.webhookId,
+          webhook_event: input.webhookEvent,
+        }),
+      }
+    )
+    const data = (await handleResponse(response)) as {
+      verification_status?: string
+    }
+    return data.verification_status === 'SUCCESS'
   },
   capturePayment: async function capturePayment(orderId: string) {
     const accessToken = await generateAccessToken()

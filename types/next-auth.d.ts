@@ -9,6 +9,7 @@ declare module "next-auth/jwt" {
     authTime?: number;
     tokenVersion?: number;
     sid?: string;
+    twoFactorEnabled?: boolean;
   }
 }
 
@@ -21,7 +22,8 @@ declare module 'next-auth' {
         email:string
         role: UserRole
         emailVerified: Date | null
-        image: string  
+        image: string
+        twoFactorEnabled?: boolean
      }
   }
   // This tells NextAuth what your User object from the DB looks like
@@ -38,5 +40,6 @@ export type AuthenticatedUser = {
   email: string;
   role: UserRole;
   emailVerified: Date | null;
+  twoFactorEnabled?: boolean;
 };
 

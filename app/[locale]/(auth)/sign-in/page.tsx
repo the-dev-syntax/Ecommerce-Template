@@ -14,6 +14,7 @@ import { safeCallbackUrl } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: 'Sign In',
+  robots: { index: false, follow: false },
 }
 
 export default async function SignIn(props: { searchParams: Promise<{ callbackUrl: string }> }) {

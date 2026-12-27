@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import mongoose from 'mongoose'
 
 import { connectToDatabase } from '@/lib/db'
@@ -458,7 +459,7 @@ export async function processOrderReturn(
     })
     await queueZatcaForInvoice(String(creditNote._id))
   } catch (error) {
-    console.error(
+    logger.error(
       'Credit note creation failed (the invoice page retries):',
       error instanceof Error ? error.message : 'Unknown error'
     )
@@ -474,7 +475,7 @@ export async function processOrderReturn(
         refundAmount,
       })
   } catch (error) {
-    console.error(
+    logger.error(
       'Refund saved, but return email failed:',
       error instanceof Error ? error.message : 'Unknown error'
     )
@@ -764,7 +765,7 @@ export async function cancelOrderById(
         await releaseStockReservation(orderId, true)
       }
     } catch (error) {
-      console.error(
+      logger.error(
         'Order cancelled, but releasing its stock failed:',
         error instanceof Error ? error.message : 'Unknown error'
       )
@@ -815,7 +816,7 @@ export async function cancelOrderById(
         await queueZatcaForInvoice(String(creditNote._id))
       }
     } catch (error) {
-      console.error(
+      logger.error(
         'Credit note creation failed (the invoice page retries):',
         error instanceof Error ? error.message : 'Unknown error'
       )

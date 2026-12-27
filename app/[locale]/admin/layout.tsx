@@ -6,6 +6,12 @@ import { AdminNav } from './admin-nav'
 import { getSetting } from '@/lib/actions/setting.actions'
 import { auth } from '@/auth'
 import { redirect } from 'next/navigation'
+import { getLocale } from 'next-intl/server'
+import { localizedPath } from '@/lib/utils'
+
+export const metadata = {
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
+}
 
 export default async function AdminLayout({
   children,
@@ -14,6 +20,12 @@ export default async function AdminLayout({
 }) {
   const session = await auth()
   if (session?.user?.role !== 'admin') redirect('/')
+  if (!session.user.twoFactorEnabled) {
+    const locale = await getLocale()
+    redirect(
+      `${localizedPath(locale, '/account/manage/security')}?required=1`
+    )
+  }
 
   const { site, brand } = await getSetting()
   return (

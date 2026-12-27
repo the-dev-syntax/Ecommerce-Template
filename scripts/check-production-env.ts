@@ -106,6 +106,17 @@ async function main() {
   requireNoPrefix('STRIPE_SECRET_KEY', 'sk_test_')
   requireNoPrefix('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'pk_test_')
 
+  const paypalConfigured = Boolean(
+    process.env.PAYPAL_CLIENT_ID ||
+      process.env.PAYPAL_APP_SECRET ||
+      process.env.PAYPAL_API_URL
+  )
+  if (paypalConfigured) {
+    requireValue('PAYPAL_API_URL')
+    requireValue('PAYPAL_CLIENT_ID')
+    requireValue('PAYPAL_APP_SECRET')
+    requireValue('PAYPAL_WEBHOOK_ID')
+  }
   if (process.env.PAYPAL_API_URL?.includes('sandbox')) {
     failures.push('PAYPAL_API_URL still points to the PayPal sandbox')
   }

@@ -9,6 +9,7 @@ import type { IShippingRate, IShippingRateUpdate } from '@/types'
 import { formatError } from '@/lib/utils'
 import { revalidateAllLocales } from '@/lib/utils-serverOnly'
 import { clearShippingRatesCache } from '@/lib/shipping/rates'
+import { logAdminAudit } from '@/lib/audit'
 
 export async function getShippingRatesAdmin() {
   requireAdmin(await auth())
@@ -19,7 +20,8 @@ export async function getShippingRatesAdmin() {
 
 export async function upsertShippingRate(input: IShippingRate & { _id?: string }) {
   try {
-    requireAdmin(await auth())
+    const session = await auth()
+    requireAdmin(session)
     await connectToDatabase()
 
     const parsed = input._id
@@ -44,12 +46,24 @@ export async function upsertShippingRate(input: IShippingRate & { _id?: string }
       }
     }
 
+    let rateId = input._id ?? ''
+    let before: unknown
     if (input._id) {
       const { _id, ...values } = parsed as IShippingRateUpdate
+      before = await ShippingRate.findById(_id).lean()
       await ShippingRate.findByIdAndUpdate(_id, values)
     } else {
-      await ShippingRate.create(parsed)
+      const created = await ShippingRate.create(parsed)
+      rateId = String(created._id)
     }
+    await logAdminAudit({
+      actor: session?.user,
+      action: input._id ? 'shipping_rate.update' : 'shipping_rate.create',
+      entityType: 'ShippingRate',
+      entityId: rateId,
+      before,
+      after: parsed,
+    })
     clearShippingRatesCache()
     await revalidateAllLocales('/admin/shipping')
     await revalidateAllLocales('/checkout')
@@ -61,9 +75,25 @@ export async function upsertShippingRate(input: IShippingRate & { _id?: string }
 
 export async function deleteShippingRate(id: string) {
   try {
-    requireAdmin(await auth())
+    const session = await auth()
+    requireAdmin(session)
     await connectToDatabase()
-    await ShippingRate.findByIdAndDelete(id)
+    const deleted = await ShippingRate.findByIdAndDelete(id)
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'shipping_rate.delete',
+      entityType: 'ShippingRate',
+      entityId: id,
+      before: deleted
+        ? {
+            zoneName: deleted.zoneName,
+            city: deleted.city,
+            carrier: deleted.carrier,
+            serviceName: deleted.serviceName,
+            baseRate: deleted.baseRate,
+          }
+        : undefined,
+    })
     clearShippingRatesCache()
     await revalidateAllLocales('/admin/shipping')
     await revalidateAllLocales('/checkout')
@@ -75,9 +105,17 @@ export async function deleteShippingRate(id: string) {
 
 export async function toggleShippingRate(id: string, isActive: boolean) {
   try {
-    requireAdmin(await auth())
+    const session = await auth()
+    requireAdmin(session)
     await connectToDatabase()
     await ShippingRate.findByIdAndUpdate(id, { isActive })
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'shipping_rate.toggle',
+      entityType: 'ShippingRate',
+      entityId: id,
+      after: { isActive },
+    })
     clearShippingRatesCache()
     await revalidateAllLocales('/admin/shipping')
     await revalidateAllLocales('/checkout')

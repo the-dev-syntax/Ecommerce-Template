@@ -12,6 +12,7 @@ import { ReviewInputSchema } from '../validator'
 import { IReviewDetails, IReviewInput } from '@/types'
 import { getSetting } from './setting.actions'
 import { revalidateAllLocales } from '../utils-serverOnly'
+import { logAdminAudit } from '../audit'
 
 // CREATE OR UPDATE REVIEW - PRIVATE
 export async function createUpdateReview({
@@ -264,6 +265,14 @@ export async function approveReview(id: string) {
     await updateProductReview(String(review.product))
     await revalidateReviewProduct(String(review.product))
 
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'review.approve',
+      entityType: 'Review',
+      entityId: id,
+      after: { product: String(review.product), rating: review.rating },
+    })
+
     return { success: true, message: 'Review approved' }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -283,6 +292,18 @@ export async function deleteReview(id: string) {
 
     await updateProductReview(String(review.product))
     await revalidateReviewProduct(String(review.product))
+
+    await logAdminAudit({
+      actor: session?.user,
+      action: 'review.delete',
+      entityType: 'Review',
+      entityId: id,
+      before: {
+        product: String(review.product),
+        rating: review.rating,
+        isApproved: review.isApproved,
+      },
+    })
 
     return { success: true, message: 'Review deleted' }
   } catch (error) {

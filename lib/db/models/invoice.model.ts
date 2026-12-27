@@ -150,9 +150,8 @@ invoiceSchema.index({ issuedAt: -1 })
 
 // ZATCA records must be append-only. Block every update/delete path used by the
 // app so a bug or a malicious admin action cannot rewrite invoice history.
-invoiceSchema.pre('save', function (next) {
-  if (!this.isNew) return next(new Error('Invoices are immutable'))
-  next()
+invoiceSchema.pre('save', function () {
+  if (!this.isNew) throw new Error('Invoices are immutable')
 })
 
 for (const operation of [
@@ -163,8 +162,8 @@ for (const operation of [
   'deleteMany',
   'findOneAndDelete',
 ] as const) {
-  invoiceSchema.pre(operation, function (next) {
-    next(new Error('Invoices are immutable'))
+  invoiceSchema.pre(operation, function () {
+    throw new Error('Invoices are immutable')
   })
 }
 

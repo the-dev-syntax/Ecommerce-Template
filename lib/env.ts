@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 import { z } from 'zod'
 
 // Validate lazily so build-time static generation can run without every
@@ -108,7 +109,7 @@ export function getSiteUrl(fallback?: string): string {
     (vercel ? `https://${vercel}` : 'http://localhost:3000')
 
   if (process.env.NODE_ENV === 'production' && raw.includes('localhost')) {
-    console.warn(
+    logger.warn(
       'getSiteUrl: no public site URL is configured; metadata, sitemap and robots will point at localhost.'
     )
   }
