@@ -1789,6 +1789,10 @@ const webPages: IWebPageInput[] = [
     slug: 'about-us',
     content: `Welcome to **${info.identity.publicNameEn}** (${info.identity.publicNameAr}), your trusted destination for dermatologist-inspired skincare, pharmacy essentials and everyday wellness. We are proud to bring you the **HDH Derma** range alongside carefully selected health, beauty and personal care products.
 
+${info.copy.description}
+
+${info.copy.descriptionAr}
+
 Our mission is to make effective, authentic skincare and pharmacy care accessible across Saudi Arabia — backed by knowledgeable pharmacists, secure payments, reliable delivery and responsive customer support.
 
 Thank you for choosing **${info.identity.publicNameEn}** — we look forward to supporting your health and confidence every day.`,

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { getSetting } from '@/lib/actions/setting.actions'
+import { resolveSeoDescription } from '@/lib/business-starting-info'
 
 import {
   absoluteSiteUrl,
@@ -36,7 +37,8 @@ export async function buildPageMetadata({
 
   const ogTitle = title ?? site.name
   const ogDescription =
-    description || seo.defaultDescription || site.description
+    description ||
+    resolveSeoDescription(locale, seo.defaultDescription || site.description)
   const imageList = (
     images?.filter(Boolean).length
       ? images.filter(Boolean)

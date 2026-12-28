@@ -16,6 +16,10 @@ import { absoluteSiteUrl, resolveOgImage } from '@/lib/seo-url'
 import { resolveCurrency } from '@/lib/currency'
 import { auth } from '@/auth'
 import StructuredData from '@/components/shared/structured-data'
+import {
+  getLocalizedCopy,
+  resolveSeoDescription,
+} from '@/lib/business-starting-info'
 
 // Force dynamic rendering - required because layout uses database calls and cookies
 export const dynamic = 'force-dynamic'
@@ -46,7 +50,10 @@ export async function generateMetadata(props: {
   } = setting
 
   const defaultTitle = seo.titleTemplate || `%s | ${name}`
-  const seoDescription = seo.defaultDescription || description
+  const seoDescription = resolveSeoDescription(
+    locale,
+    seo.defaultDescription || description
+  )
   const siteUrl = getSiteUrl(url)
   const ogImage = resolveOgImage(seo.ogImage)
   const icon = setting.brand.favicon || '/favicon.ico'
@@ -131,6 +138,7 @@ export default async function AppLayout({
   const ownerId = session?.user?.id
 
   const { locale } = await params
+  const localizedCopy = getLocalizedCopy(locale)
   // Ensure that the incoming `locale` is valid
   if (!(routing.locales as readonly string[]).includes(locale)) {
     notFound()
@@ -149,6 +157,7 @@ export default async function AppLayout({
       '@context': 'https://schema.org',
       '@type': 'Organization',
       name: setting.site.name,
+      description: localizedCopy.shortBio,
       url: siteUrl,
       logo: logoUrl,
       email: setting.site.email || undefined,

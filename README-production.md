@@ -1,4 +1,4 @@
-# Production Readiness Checklist — Essential Vital
+# Production Readiness Checklist — Naqaa Elseha Pharmacy (HDH Derma)
 
 > Status: **NOT READY FOR PUBLIC TRAFFIC** until every **P0** item and every **BLOCKER** test passes.
 >
@@ -459,3 +459,35 @@ This list is intentionally separate from the feature/bug work. These are leftove
 | Security/privacy owner | | | |
 
 > Opening the store without the P0 items and the live payment/refund tests is a business risk, not a technical one. Record the decision and the named owner if anything is consciously deferred.
+
+---
+
+## Appendix: Brand copy kit
+
+The canonical copy lives in `lib/business-starting-info.ts` (`copy.*`) and is
+applied by the defaults, production data, SEO metadata, Organization JSON-LD
+and the About Us page. Arabic pages receive the Arabic SEO description and
+short bio automatically unless an admin has customised the SEO description.
+
+### English
+
+| Purpose | Copy |
+|---|---|
+| SEO meta description (about 155 characters) | Shop HDH Derma skincare and trusted pharmacy essentials at Naqaa Elseha Pharmacy. Authentic health, beauty and personal care products delivered across Saudi Arabia. |
+| Short bio / social profile | Naqaa Elseha Pharmacy is your trusted Saudi pharmacy for HDH Derma skincare and curated health, beauty and personal care essentials — authentic products, secure checkout and fast delivery across the Kingdom. |
+| Tagline | Healthy skin, trusted pharmacy care. |
+| Homepage / About intro | Naqaa Elseha Pharmacy brings dermatologist-inspired skincare and everyday pharmacy essentials together in one place. Explore the HDH Derma range alongside carefully selected health, beauty and personal care products, all backed by knowledgeable pharmacists, secure Moyasar payments and reliable delivery across Saudi Arabia. Your health and confidence, cared for every day. |
+
+### Arabic
+
+**وصف مختصر (SEO):**
+
+تسوّق منتجات HDH Derma للعناية بالبشرة ومستلزمات الصيدلية الموثوقة من صيدلية نقاء الصحة. منتجات أصلية للعناية بالصحة والجمال والتوصيل لجميع مناطق السعودية.
+
+**نبذة قصيرة:**
+
+صيدلية نقاء الصحة وجهتك الموثوقة في المملكة لمنتجات HDH Derma للعناية بالبشرة ومستحضرات الصحة والجمال والعناية الشخصية المنتقاة بعناية — منتجات أصلية، دفع آمن، وتوصيل سريع.
+
+**فقرة تعريفية:**
+
+تجمع صيدلية نقاء الصحة بين العناية بالبشرة المستوحاة من خبرة الصيادلة ومستلزمات الصيدلية اليومية في مكان واحد. اكتشف مجموعة HDH Derma إلى جانب منتجات مختارة للعناية بالصحة والجمال والعناية الشخصية، مع دفع آمن عبر ميسر وتوصيل موثوق لجميع مناطق المملكة العربية السعودية.

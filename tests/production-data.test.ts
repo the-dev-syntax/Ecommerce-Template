@@ -124,6 +124,10 @@ test('production data: business customization is applied to settings and users',
   const pages = productionData.webPages.map((page) => page.content).join('\n')
   assert.ok(!pages.includes('Essential Vital'))
   assert.ok(pages.includes('Naqaa Elseha Pharmacy'))
+  assert.ok(pages.includes(setting.site.description))
+  assert.ok(
+    pages.includes('تجمع صيدلية نقاء الصحة بين العناية بالبشرة')
+  )
 })
 
 test('production data: duplicate slugs and missing base currency are rejected', () => {

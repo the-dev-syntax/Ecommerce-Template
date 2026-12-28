@@ -52,8 +52,16 @@ export const businessStartingInfo = {
   copy: {
     seoDescription:
       'Shop HDH Derma skincare and trusted pharmacy essentials at Naqaa Elseha Pharmacy. Authentic health, beauty and personal care products delivered across Saudi Arabia.',
+    seoDescriptionAr:
+      'تسوّق منتجات HDH Derma للعناية بالبشرة ومستلزمات الصيدلية الموثوقة من صيدلية نقاء الصحة. منتجات أصلية للعناية بالصحة والجمال والتوصيل لجميع مناطق السعودية.',
+    shortBio:
+      'Naqaa Elseha Pharmacy is your trusted Saudi pharmacy for HDH Derma skincare and curated health, beauty and personal care essentials — authentic products, secure checkout and fast delivery across the Kingdom.',
+    shortBioAr:
+      'صيدلية نقاء الصحة وجهتك الموثوقة في المملكة لمنتجات HDH Derma للعناية بالبشرة ومستحضرات الصحة والجمال والعناية الشخصية المنتقاة بعناية — منتجات أصلية، دفع آمن، وتوصيل سريع.',
     description:
       'Naqaa Elseha Pharmacy brings dermatologist-inspired skincare and everyday pharmacy essentials together in one place. Explore the HDH Derma range alongside carefully selected health, beauty and personal care products, all backed by knowledgeable pharmacists, secure Moyasar payments and reliable delivery across Saudi Arabia. Your health and confidence, cared for every day.',
+    descriptionAr:
+      'تجمع صيدلية نقاء الصحة بين العناية بالبشرة المستوحاة من خبرة الصيادلة ومستلزمات الصيدلية اليومية في مكان واحد. اكتشف مجموعة HDH Derma إلى جانب منتجات مختارة للعناية بالصحة والجمال والعناية الشخصية، مع دفع آمن عبر ميسر وتوصيل موثوق لجميع مناطق المملكة العربية السعودية.',
     keywords:
       'Naqaa Elseha Pharmacy, HDH Derma, skincare, pharmacy, health care, beauty, personal care, Saudi Arabia',
     slogan: 'Healthy skin, trusted pharmacy care.',
@@ -124,5 +132,39 @@ export const businessStartingInfo = {
     },
   ],
 } as const
+
+/** Localized brand copy for a locale (`ar` uses the supplied Arabic copy). */
+export function getLocalizedCopy(locale: string) {
+  return locale.toLowerCase().startsWith('ar')
+    ? {
+        seoDescription: businessStartingInfo.copy.seoDescriptionAr,
+        description: businessStartingInfo.copy.descriptionAr,
+        shortBio: businessStartingInfo.copy.shortBioAr,
+      }
+    : {
+        seoDescription: businessStartingInfo.copy.seoDescription,
+        description: businessStartingInfo.copy.description,
+        shortBio: businessStartingInfo.copy.shortBio,
+      }
+}
+
+/**
+ * Use the Arabic default SEO description for Arabic pages unless an admin
+ * has explicitly customised the configured description.
+ */
+export function resolveSeoDescription(
+  locale: string,
+  configured?: string | null
+): string {
+  const value = configured?.trim()
+  if (
+    value &&
+    value !== businessStartingInfo.copy.seoDescription &&
+    value !== businessStartingInfo.copy.seoDescriptionAr
+  ) {
+    return value
+  }
+  return getLocalizedCopy(locale).seoDescription
+}
 
 export default businessStartingInfo

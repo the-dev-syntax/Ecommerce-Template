@@ -136,6 +136,18 @@ Operational references:
   hooks and server actions (including the dead `VerifyClientToken` block), and
   replaced the untyped `window.debounce` (`as any`) used by the admin product
   list with a typed React ref that clears on unmount.
+- **Brand copy / SEO**: the English and Arabic SEO meta descriptions, short
+  social bios, tagline and homepage/About intro live in
+  `lib/business-starting-info.ts` (`copy.*`). Arabic pages use the Arabic SEO
+  description and Organization JSON-LD short bio via `getLocalizedCopy` /
+  `resolveSeoDescription` (admin-customised descriptions still win), the
+  production About Us page includes both intro paragraphs, and the copy kit is
+  documented in `README-production.md`.
+- **Database safety**: `lib/db/index.ts`, `scripts/sync-production-catalogue.ts`
+  and `scripts/check-production-env.ts` now require `MONGODB_URI` to include an
+  explicit database name (`lib/mongo-uri.ts`) so a URI without a path cannot
+  silently connect to the default `test` database; the production env check
+  also requires `NEXT_PUBLIC_SITE_URL` to use `https://`.
 - **Dependencies**: refreshed to `next@15.5.31`, `resend@6.51.2`,
   `@react-email/components@1.0.12`, `mongoose@9.13.6`, `mongodb@7.10.1`
   with security overrides; `.npmrc` carries a documented `legacy-peer-deps`
