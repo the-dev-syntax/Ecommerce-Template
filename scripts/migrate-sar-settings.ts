@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 
+import { businessStartingInfo } from '../lib/business-starting-info'
 import Setting from '../lib/db/models/setting.model'
 
 /**
@@ -61,18 +62,25 @@ async function main() {
   setting.availableCurrencies = currencies
   setting.defaultCurrency = 'SAR'
 
-  const methods = (setting.availablePaymentMethods ?? []).map((method) => ({
-    name: method.name,
-  }))
-  for (const name of ['Moyasar', 'Stripe', 'PayPal', 'Cash On Delivery']) {
-    if (!methods.some((method) => method.name === name)) {
-      methods.push({ name })
+  const disabledProviders = new Set<string>(
+    businessStartingInfo.commerce.disabledPaymentProviders
+  )
+  const methods = (setting.availablePaymentMethods ?? [])
+    .filter(
+      (method) =>
+        !disabledProviders.has(method.name.trim().toLowerCase())
+    )
+    .map((method) => ({ name: method.name }))
+  for (const method of businessStartingInfo.commerce.paymentMethods) {
+    if (!methods.some((item) => item.name === method.name)) {
+      methods.push({ name: method.name })
     }
   }
 
   setting.availablePaymentMethods = methods
   if (!methods.some((method) => method.name === setting.defaultPaymentMethod)) {
-    setting.defaultPaymentMethod = 'Moyasar'
+    setting.defaultPaymentMethod =
+      businessStartingInfo.commerce.defaultPaymentMethod
   }
 
   await setting.save()

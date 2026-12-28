@@ -9,6 +9,7 @@ import type {
 import bcrypt from "bcryptjs";
 import { i18n } from "@/i18n-config";
 import { businessStartingInfo as info } from "./business-starting-info";
+import { businessSeedUsers } from "./business-seed-users";
 import { normalizeSaudiPhone } from "./phone";
 import { isProductExpired, normalizeExpiryDate } from "./product-expiry";
 
@@ -1578,41 +1579,21 @@ const settings: ISettingInput[] = [
     },
     seo: {
       titleTemplate: `%s | ${info.identity.publicNameEn}`,
-      defaultDescription: info.copy.description,
+      defaultDescription: info.copy.seoDescription,
       ogImage: '/opengraph-image.png',
       twitterHandle: '',
     },
     features: {
-      reviews: true,
-      browsingHistory: true,
-      cashOnDelivery: info.commerce.cashOnDelivery,
+      reviews: info.features.reviews,
+      browsingHistory: info.features.browsingHistory,
+      cashOnDelivery: info.features.cashOnDelivery,
     },
     navigation: {
-      header: [
-        { name: 'Shop', href: '/search' },
-        { name: 'Best Sellers', href: '/search?tag=best-seller' },
-        { name: 'New Arrivals', href: '/search?tag=new-arrival' },
-        { name: 'About Us', href: '/page/about-us' },
-        { name: 'Contact Us', href: '/page/contact-us' },
-      ],
-      footer: [
-        {
-          title: 'Customer Service',
-          links: [
-            { name: 'Contact Us', href: '/page/contact-us' },
-            { name: 'Shipping', href: '/page/shipping' },
-            { name: 'Returns', href: '/page/returns-policy' },
-          ],
-        },
-        {
-          title: 'Company',
-          links: [
-            { name: 'About Us', href: '/page/about-us' },
-            { name: 'Privacy Policy', href: '/page/privacy-policy' },
-            { name: 'Conditions of Use', href: '/page/conditions-of-use' },
-          ],
-        },
-      ],
+      header: info.navigation.header.map((link) => ({ ...link })),
+      footer: info.navigation.footer.map((group) => ({
+        ...group,
+        links: group.links.map((link) => ({ ...link })),
+      })),
     },
     email: {
       senderName: info.identity.publicNameEn,
@@ -1773,7 +1754,7 @@ type ProductionUserInput = IUserInput & {
 
 const verifiedAt = new Date('2026-01-01T00:00:00.000Z')
 
-const users: ProductionUserInput[] = info.users.map((user) => {
+const users: ProductionUserInput[] = businessSeedUsers.map((user) => {
   const password = /^\$2[aby]\$/.test(user.password)
     ? user.password
     : bcrypt.hashSync(user.password, 12)

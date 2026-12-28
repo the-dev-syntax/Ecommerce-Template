@@ -1,6 +1,8 @@
+import { businessStartingInfo as info } from '@/lib/business-starting-info'
 
 export const SENDER_EMAIL = process.env.SENDER_EMAIL || 'onboarding@resend.dev'
-export const SENDER_NAME = process.env.SENDER_NAME || 'Naqaa Elseha Pharmacy'
+export const SENDER_NAME =
+  process.env.SENDER_NAME || info.identity.publicNameEn
 
 
 export const USER_ROLES = ['admin', 'user']

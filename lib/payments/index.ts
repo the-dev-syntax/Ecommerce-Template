@@ -1,3 +1,4 @@
+import { businessStartingInfo } from '@/lib/business-starting-info'
 import { isMoyasarConfigured } from '@/lib/env'
 
 import type {
@@ -92,6 +93,16 @@ export function resolveDefaultPaymentMethod<T extends { name: string }>(
   )
 }
 
+const disabledPaymentProviders = new Set<string>(
+  businessStartingInfo.commerce.disabledPaymentProviders
+)
+
+/** True when a provider is explicitly disabled for this storefront. */
+export function isPaymentProviderDisabled(name: string): boolean {
+  const provider = getPaymentProviderByName(name)
+  return Boolean(provider && disabledPaymentProviders.has(provider.id))
+}
+
 export function getEnabledPaymentMethods<T extends { name: string }>(
   methods: T[],
   options: { cashOnDelivery?: boolean } = {}
@@ -99,6 +110,7 @@ export function getEnabledPaymentMethods<T extends { name: string }>(
   return methods.filter((method) => {
     const provider = getPaymentProviderByName(method.name)
     if (!provider) return false
+    if (disabledPaymentProviders.has(provider.id)) return false
     if (provider.id === 'cod' && options.cashOnDelivery === false) {
       return false
     }

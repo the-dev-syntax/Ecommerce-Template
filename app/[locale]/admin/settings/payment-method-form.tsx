@@ -16,17 +16,25 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ISettingInput } from '@/types'
+import { businessStartingInfo as info } from '@/lib/business-starting-info'
 import { TrashIcon } from 'lucide-react'
 import React, { useEffect } from 'react'
 import { useFieldArray, UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 
 const paymentProviderOptions = [
-  'Moyasar',
-  'Stripe',
-  'PayPal',
-  'Cash On Delivery',
+  { id: 'moyasar', name: 'Moyasar' },
+  { id: 'stripe', name: 'Stripe' },
+  { id: 'paypal', name: 'PayPal' },
+  { id: 'cod', name: 'Cash On Delivery' },
 ]
+  .filter(
+    (option) =>
+      !(info.commerce.disabledPaymentProviders as readonly string[]).includes(
+        option.id
+      )
+  )
+  .map((option) => option.name)
 
 export default function PaymentMethodForm({
   form,

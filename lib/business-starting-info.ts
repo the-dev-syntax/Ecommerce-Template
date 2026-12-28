@@ -1,12 +1,11 @@
 /**
- * Business customization source for the production seed.
+ * Single source of truth for all storefront personalization: brand identity,
+ * contact and legal details, copy/SEO, navigation, social links, payment
+ * options, homepage carousel and branding.
  *
- * Change the values in this file and re-run the production seed/sync to
- * customize the storefront, emails, legal pages, users, and homepage slides.
- *
- * `users[].password` accepts either a bcrypt hash or a plaintext password;
- * `real-production-data.ts` hashes plaintext values before seeding. Keep this
- * file private because it contains the initial account credentials.
+ * Import this module wherever storefront personalization is used. It is
+ * client-safe; initial seed account credentials live in
+ * `business-seed-users.ts` so password hashes never enter a client bundle.
  */
 export const businessStartingInfo = {
   identity: {
@@ -47,17 +46,54 @@ export const businessStartingInfo = {
     { name: 'WhatsApp', url: 'https://wa.me/966545082773' },
   ],
   copy: {
+    seoDescription:
+      'Shop HDH Derma skincare and trusted pharmacy essentials at Naqaa Elseha Pharmacy. Authentic health, beauty and personal care products delivered across Saudi Arabia.',
     description:
-      'Discover dermatologist-inspired skincare and trusted pharmacy essentials from Naqaa Elseha Pharmacy. Shop HDH Derma and curated health, beauty and personal care products with fast delivery across Saudi Arabia.',
+      'Naqaa Elseha Pharmacy brings dermatologist-inspired skincare and everyday pharmacy essentials together in one place. Explore the HDH Derma range alongside carefully selected health, beauty and personal care products, all backed by knowledgeable pharmacists, secure Moyasar payments and reliable delivery across Saudi Arabia. Your health and confidence, cared for every day.',
     keywords:
       'Naqaa Elseha Pharmacy, HDH Derma, skincare, pharmacy, health care, beauty, personal care, Saudi Arabia',
     slogan: 'Healthy skin, trusted pharmacy care.',
     copyright: '2026, Naqaa Elseha Pharmacy. All rights reserved.',
   },
-  commerce: {
+  features: {
+    reviews: true,
+    browsingHistory: true,
     cashOnDelivery: false,
+  },
+  navigation: {
+    header: [
+      { name: 'Shop', href: '/search' },
+      { name: 'Best Sellers', href: '/search?tag=best-seller' },
+      { name: 'New Arrivals', href: '/search?tag=new-arrival' },
+      { name: 'About Us', href: '/page/about-us' },
+      { name: 'Contact Us', href: '/page/contact-us' },
+    ],
+    footer: [
+      {
+        title: 'Customer Service',
+        links: [
+          { name: 'Contact Us', href: '/page/contact-us' },
+          { name: 'Shipping', href: '/page/shipping' },
+          { name: 'Returns', href: '/page/returns-policy' },
+        ],
+      },
+      {
+        title: 'Company',
+        links: [
+          { name: 'About Us', href: '/page/about-us' },
+          { name: 'Privacy Policy', href: '/page/privacy-policy' },
+          { name: 'Conditions of Use', href: '/page/conditions-of-use' },
+        ],
+      },
+    ],
+  },
+  commerce: {
     paymentMethods: [{ name: 'Moyasar' }],
     defaultPaymentMethod: 'Moyasar',
+    // Never offered to customers; kept only so legacy orders/webhooks can
+    // still be recognized. Cash On Delivery stays hidden until
+    // `features.cashOnDelivery` (and the admin payment-method list) is enabled.
+    disabledPaymentProviders: ['stripe', 'paypal'],
     invoice: {
       prefix: 'NEM',
       sequenceLength: 6,
@@ -81,29 +117,6 @@ export const businessStartingInfo = {
       buttonCaption: 'Shop Now',
       image: '/images/naqaa/logo/cloud1-hdh.png',
       url: '/product/hdh-cleanser',
-    },
-  ],
-  users: [
-    {
-      name: 'admin',
-      email: 'almohamady7200@gmail.com',
-      password: '$2b$12$JxW2121LKB1hKmNjwmGavukx/IzVL2fUgHLygpEHx0TsLCK/99kqK',
-      role: 'admin',
-      phone: '+966541938377',
-    },
-    {
-      name: 'HDHcontact',
-      email: 'contact@hdhderma.com',
-      password: '$2b$12$R5JY.IE0S1xWtlMBBr4/j.Qq6kW2o0q3g6fAyenQTnmXgIeKQRHFK',
-      role: 'user',
-      phone: '+966555555555',
-    },
-    {
-      name: 'pharmacy',
-      email: 'niqa.pharmacy2017@gmail.com',
-      password: '$2b$12$f2lDBOFT0cNhv9Hr6CvyDe2ohTNous/Tz4EJvvZRQgOOT080k6lXS',
-      role: 'user',
-      phone: '+966545082773',
     },
   ],
 } as const

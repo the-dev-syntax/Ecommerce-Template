@@ -84,6 +84,8 @@ test('production data: business customization is applied to settings and users',
   const setting = productionData.settings[0]
   assert.equal(setting.site.name, 'Naqaa Elseha Pharmacy')
   assert.equal(setting.site.url, 'https://www.hdhderma.com')
+  assert.ok(setting.site.description.startsWith('Naqaa Elseha Pharmacy brings'))
+  assert.ok(setting.seo.defaultDescription.startsWith('Shop HDH Derma skincare'))
   assert.equal(setting.site.email, 'contact@hdhderma.com')
   assert.equal(setting.site.phone, '+966545082773')
   assert.equal(setting.seller.legalNameEn, 'Naqaa Elseha Pharmacy')

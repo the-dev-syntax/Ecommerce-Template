@@ -113,9 +113,17 @@ Operational references:
   order or kept in the cart. The production catalogue in
   `lib/real-production-data.ts` (121 Naqaa products + 3 HDH skincare
   products) sets expiry dates where applicable; the development seed keeps its
-  own dates. Business-specific details (brand, domain, contact, legal info,
-  logos, social links, copy, carousel, users and payment options) live in
-  `lib/business-starting-info.ts`.
+  own dates. All storefront personalization (brand, domain, contact, legal
+  info, logos, colors, font, social links, copy, site/SEO descriptions,
+  navigation, features, carousel and payment options) lives in
+  `lib/business-starting-info.ts`, which is imported by the defaults, settings
+  model, manifest, email sender constants, MFA issuer, error page and
+  production seed. Initial seed accounts stay in `lib/business-seed-users.ts`
+  so password hashes are never bundled into client code. Stripe and PayPal are
+  permanently disabled through `commerce.disabledPaymentProviders` and are
+  filtered out of checkout and admin options even if their env keys exist;
+  Cash On Delivery is off by default (`features.cashOnDelivery`) and stays
+  hidden until enabled later in settings.
 - **Hygiene**: removed commented-out legacy code and imports across pages,
   hooks and server actions (including the dead `VerifyClientToken` block), and
   replaced the untyped `window.debounce` (`as any`) used by the admin product

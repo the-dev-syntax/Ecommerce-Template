@@ -1,9 +1,11 @@
 import crypto from 'crypto'
 
+import { businessStartingInfo as info } from './business-starting-info'
+
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 export const TOTP_PERIOD_SECONDS = 30
 export const TOTP_DIGITS = 6
-export const MFA_ISSUER = 'Naqaa Elseha Pharmacy'
+export const MFA_ISSUER = info.identity.publicNameEn
 
 export function base32Encode(input: Buffer): string {
   let bits = 0

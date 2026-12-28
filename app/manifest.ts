@@ -1,17 +1,17 @@
 import type { MetadataRoute } from 'next'
 
+import { businessStartingInfo as info } from '@/lib/business-starting-info'
+
 export default function manifest(): MetadataRoute.Manifest {
-  const name = process.env.NEXT_PUBLIC_APP_NAME || 'Naqaa Elseha Pharmacy'
+  const name = process.env.NEXT_PUBLIC_APP_NAME || info.identity.publicNameEn
   return {
     name,
     short_name: name,
-    description:
-      process.env.NEXT_PUBLIC_APP_DESCRIPTION ||
-      'Skincare and pharmacy essentials from Naqaa Elseha Pharmacy.',
+    description: process.env.NEXT_PUBLIC_APP_DESCRIPTION || info.copy.seoDescription,
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',
-    theme_color: '#0ea5e9',
+    theme_color: info.branding.primaryColor,
     icons: [
       {
         src: '/icons/icon-192.png',

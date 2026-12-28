@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useEffect } from 'react'
 
+import { businessStartingInfo as info } from '@/lib/business-starting-info'
+
 function reportError(error: Error & { digest?: string }) {
   try {
     console.error('Global application error:', {
@@ -84,8 +86,8 @@ export default function GlobalError({
               style={{
                 padding: '10px 20px',
                 borderRadius: 9999,
-                border: '1px solid #eab308',
-                background: '#eab308',
+                border: `1px solid ${info.branding.primaryColor}`,
+                background: info.branding.primaryColor,
                 color: '#0f172a',
                 fontWeight: 600,
                 cursor: 'pointer',

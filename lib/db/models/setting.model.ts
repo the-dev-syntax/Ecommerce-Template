@@ -1,6 +1,8 @@
 import { ISettingInput } from '@/types'
 import { Document, Model, model, models, Schema } from 'mongoose'
 
+import { businessStartingInfo as info } from '@/lib/business-starting-info'
+
 export interface ISetting extends Omit<Document, '_id'>, ISettingInput {
   _id: string
   createdAt: Date
@@ -16,12 +18,12 @@ const settingSchema = new Schema<ISetting>(
       default: 'SA',
     },
     brand: {
-      logoDark: { type: String, default: '' },
-      favicon: { type: String, default: '' },
-      emailLogo: { type: String, default: '' },
-      primaryColor: { type: String, default: '#eab308' },
-      accentColor: { type: String, default: '#0ea5e9' },
-      fontFamily: { type: String, default: 'geist' },
+      logoDark: { type: String, default: info.branding.logo },
+      favicon: { type: String, default: info.branding.favicon },
+      emailLogo: { type: String, default: info.branding.logo },
+      primaryColor: { type: String, default: info.branding.primaryColor },
+      accentColor: { type: String, default: info.branding.accentColor },
+      fontFamily: { type: String, default: info.branding.fontFamily },
       socialLinks: [
         {
           _id: false,
@@ -31,15 +33,26 @@ const settingSchema = new Schema<ISetting>(
       ],
     },
     seo: {
-      titleTemplate: { type: String, default: '%s | Naqaa Elseha Pharmacy' },
-      defaultDescription: { type: String, default: '' },
+      titleTemplate: {
+        type: String,
+        default: `%s | ${info.identity.publicNameEn}`,
+      },
+      defaultDescription: { type: String, default: info.copy.seoDescription },
       ogImage: { type: String, default: '/og-preview.jpg' },
       twitterHandle: { type: String, default: '' },
     },
     features: {
-      reviews: { type: Boolean, required: true, default: true },
-      browsingHistory: { type: Boolean, required: true, default: true },
-      cashOnDelivery: { type: Boolean, required: true, default: true },
+      reviews: { type: Boolean, required: true, default: info.features.reviews },
+      browsingHistory: {
+        type: Boolean,
+        required: true,
+        default: info.features.browsingHistory,
+      },
+      cashOnDelivery: {
+        type: Boolean,
+        required: true,
+        default: info.features.cashOnDelivery,
+      },
     },
     navigation: {
       header: [
@@ -64,9 +77,9 @@ const settingSchema = new Schema<ISetting>(
       ],
     },
     email: {
-      senderName: { type: String, default: '' },
-      senderEmail: { type: String, default: '' },
-      replyTo: { type: String, default: '' },
+      senderName: { type: String, default: info.identity.publicNameEn },
+      senderEmail: { type: String, default: info.contact.email },
+      replyTo: { type: String, default: info.contact.email },
     },
     emailTemplates: {
       receipt: {
@@ -101,32 +114,48 @@ const settingSchema = new Schema<ISetting>(
       legalNameEn: {
         type: String,
         required: true,
-        default: 'NAKAA ELSEHA MEDICAL PHARMACY',
+        default: info.identity.legalNameEn,
       },
       legalNameAr: {
         type: String,
         required: true,
-        default: 'صيدلية نقاء الصحة الطبية',
+        default: info.identity.legalNameAr,
       },
-      vatNumber: { type: String, required: true, default: '310161142300003' },
-      crNumber: { type: String, default: '1185102259' },
-      nationalAddress: { type: String, default: 'RFKB4744' },
-      street: { type: String, required: true, default: 'King Fahd Road' },
-      buildingNumber: { type: String, required: true, default: '1234' },
+      vatNumber: {
+        type: String,
+        required: true,
+        default: info.legal.vatNumber,
+      },
+      crNumber: { type: String, default: info.legal.crNumber },
+      nationalAddress: { type: String, default: info.legal.nationalAddress },
+      street: { type: String, required: true, default: info.legal.street },
+      buildingNumber: {
+        type: String,
+        required: true,
+        default: info.legal.buildingNumber,
+      },
       citySubdivision: {
         type: String,
         required: true,
-        default: 'Al Olaya',
+        default: info.legal.citySubdivision,
       },
-      city: { type: String, required: true, default: 'Riyadh' },
-      postalCode: { type: String, required: true, default: '12211' },
-      country: { type: String, required: true, default: 'SA' },
-      email: { type: String, default: '' },
-      phone: { type: String, default: '' },
+      city: { type: String, required: true, default: info.legal.city },
+      postalCode: { type: String, required: true, default: info.legal.postalCode },
+      country: { type: String, required: true, default: info.legal.country },
+      email: { type: String, default: info.contact.email },
+      phone: { type: String, default: info.contact.phone },
     },
     invoice: {
-      prefix: { type: String, required: true, default: 'NEM' },
-      sequenceLength: { type: Number, required: true, default: 6 },
+      prefix: {
+        type: String,
+        required: true,
+        default: info.commerce.invoice.prefix,
+      },
+      sequenceLength: {
+        type: Number,
+        required: true,
+        default: info.commerce.invoice.sequenceLength,
+      },
     },
     common: {
       pageSize: { type: Number, required: true, default: 9 },

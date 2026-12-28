@@ -1,65 +1,41 @@
 import type { ISettingInput } from '@/types'
 import { i18n } from '@/i18n-config'
+import { businessStartingInfo as info } from '@/lib/business-starting-info'
 
 export const defaultSettings: ISettingInput[] = [
       {
       market: 'SA',
       brand: {
-        logoDark: '/images/naqaa/logo/hdh-logo-blue-no-background.svg',
-        favicon: '/favicon.ico',
-        emailLogo: '/images/naqaa/logo/hdh-logo-blue-no-background.svg',
-        primaryColor: '#0ea5e9',
-        accentColor: '#159105',
-        fontFamily: 'cairo',
-        socialLinks: [
-          { name: 'Instagram', url: 'https://www.instagram.com/hdhskincare/' },
-          { name: 'X', url: 'https://www.x.com/hdhskincare/' },
-          { name: 'WhatsApp', url: 'https://wa.me/966545082773' },
-        ],
+        logoDark: info.branding.logo,
+        favicon: info.branding.favicon,
+        emailLogo: info.branding.logo,
+        primaryColor: info.branding.primaryColor,
+        accentColor: info.branding.accentColor,
+        fontFamily: info.branding.fontFamily,
+        socialLinks: info.socialLinks.map((link) => ({ ...link })),
       },
       seo: {
-        titleTemplate: '%s | Naqaa Elseha Pharmacy',
-        defaultDescription:
-          'Discover dermatologist-inspired skincare and trusted pharmacy essentials from Naqaa Elseha Pharmacy.',
+        titleTemplate: `%s | ${info.identity.publicNameEn}`,
+        defaultDescription: info.copy.seoDescription,
         ogImage: '/opengraph-image.png',
         twitterHandle: '',
       },
       features: {
-        reviews: true,
-        browsingHistory: true,
-        cashOnDelivery: false,
+        reviews: info.features.reviews,
+        browsingHistory: info.features.browsingHistory,
+        cashOnDelivery: info.features.cashOnDelivery,
       },
       navigation: {
-        header: [
-          { name: 'Shop', href: '/search' },
-          { name: 'Best Sellers', href: '/search?tag=best-seller' },
-          { name: 'New Arrivals', href: '/search?tag=new-arrival' },
-          { name: 'About Us', href: '/page/about-us' },
-          { name: 'Contact Us', href: '/page/contact-us' },
-        ],
-        footer: [
-          {
-            title: 'Customer Service',
-            links: [
-              { name: 'Contact Us', href: '/page/contact-us' },
-              { name: 'Shipping', href: '/page/shipping' },
-              { name: 'Returns', href: '/page/returns-policy' },
-            ],
-          },
-          {
-            title: 'Company',
-            links: [
-              { name: 'About Us', href: '/page/about-us' },
-              { name: 'Privacy Policy', href: '/page/privacy-policy' },
-              { name: 'Conditions of Use', href: '/page/conditions-of-use' },
-            ],
-          },
-        ],
+        header: info.navigation.header.map((link) => ({ ...link })),
+        footer: info.navigation.footer.map((group) => ({
+          ...group,
+          links: group.links.map((link) => ({ ...link })),
+        })),
       },
       email: {
-        senderName: 'Naqaa Elseha Pharmacy',
-        senderEmail: 'contact@hdhderma.com',
-        replyTo: 'contact@hdhderma.com',
+        senderName: info.identity.publicNameEn,
+        senderEmail: info.contact.email,
+        replyTo: info.contact.email,
       },
       emailTemplates: {
         receipt: {
@@ -93,23 +69,23 @@ export const defaultSettings: ISettingInput[] = [
         },
       },
       seller: {
-        legalNameEn: 'Naqaa Elseha Pharmacy',
-        legalNameAr: 'صيدلية نقاء الصحة',
-        vatNumber: '310161142300003',
-        crNumber: '1185102259',
-        nationalAddress: 'RFKB4744',
-        street: 'Prince Bandar ibn Abdulaziz Road',
-        buildingNumber: '1234',
-        citySubdivision: 'Khalij District',
-        city: 'Riyadh',
-        postalCode: '12211',
-        country: 'SA',
-        email: 'contact@hdhderma.com',
-        phone: '+966545082773',
+        legalNameEn: info.identity.legalNameEn,
+        legalNameAr: info.identity.legalNameAr,
+        vatNumber: info.legal.vatNumber,
+        crNumber: info.legal.crNumber,
+        nationalAddress: info.legal.nationalAddress,
+        street: info.legal.street,
+        buildingNumber: info.legal.buildingNumber,
+        citySubdivision: info.legal.citySubdivision,
+        city: info.legal.city,
+        postalCode: info.legal.postalCode,
+        country: info.legal.country,
+        email: info.contact.email,
+        phone: info.contact.phone,
       },
       invoice: {
-        prefix: 'NEM',
-        sequenceLength: 6,
+        prefix: info.commerce.invoice.prefix,
+        sequenceLength: info.commerce.invoice.sequenceLength,
       },
       common: {
         freeShippingMinPrice: 35,
@@ -121,41 +97,19 @@ export const defaultSettings: ISettingInput[] = [
         taxInclusive: true,
       },
       site: {
-        name: 'Naqaa Elseha Pharmacy',
-        description:
-          'Discover dermatologist-inspired skincare and trusted pharmacy essentials from Naqaa Elseha Pharmacy. Shop HDH Derma and curated health, beauty and personal care products with fast delivery across Saudi Arabia.',
-        keywords:
-          'Naqaa Elseha Pharmacy, HDH Derma, skincare, pharmacy, health care, beauty, personal care, Saudi Arabia',
-        url: 'https://www.hdhderma.com',
-        logo: '/images/naqaa/logo/hdh-logo-blue-no-background.svg',
-        slogan: 'Healthy skin, trusted pharmacy care.',
-        author: 'Naqaa Elseha Pharmacy',
-        copyright: '2026, Naqaa Elseha Pharmacy. All rights reserved.',
-        email: 'contact@hdhderma.com',
-        address:
-          'Prince Bandar ibn Abdulaziz Road, Khalij District, East Riyadh, Saudi Arabia',
-        phone: '+966545082773',
+        name: info.identity.publicNameEn,
+        description: info.copy.description,
+        keywords: info.copy.keywords,
+        url: info.identity.domain,
+        logo: info.branding.logo,
+        slogan: info.copy.slogan,
+        author: info.identity.publicNameEn,
+        copyright: info.copy.copyright,
+        email: info.contact.email,
+        address: info.contact.addressEn,
+        phone: info.contact.phone,
       },
-      carousels: [
-        {
-          title: 'HDH Whitening Cream',
-          buttonCaption: 'Shop Now',
-          image: '/images/naqaa/logo/kosha-hdh.png',
-          url: '/product/hdh-whitening-cream-75ml',
-        },
-        {
-          title: 'HDH Repair Cream',
-          buttonCaption: 'Shop Now',
-          image: '/images/naqaa/logo/hdh-sea-1.png',
-          url: '/product/hdh-repair',
-        },
-        {
-          title: 'HDH Cleanser',
-          buttonCaption: 'Shop Now',
-          image: '/images/naqaa/logo/cloud1-hdh.png',
-          url: '/product/hdh-cleanser',
-        },
-      ],
+      carousels: info.carousel.map((slide) => ({ ...slide })),
       availableLanguages: i18n.locales.map((locale: { code: string; name: string }) => ({
         code: locale.code,
         name: locale.name,
@@ -202,8 +156,10 @@ export const defaultSettings: ISettingInput[] = [
         },
       ],
       defaultCurrency: 'SAR',
-      availablePaymentMethods: [{ name: 'Moyasar' }],
-      defaultPaymentMethod: 'Moyasar',
+      availablePaymentMethods: info.commerce.paymentMethods.map((method) => ({
+        ...method,
+      })),
+      defaultPaymentMethod: info.commerce.defaultPaymentMethod,
       availableDeliveryDates: [
         {
           name: 'Tomorrow',
