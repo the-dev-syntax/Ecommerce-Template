@@ -5,92 +5,61 @@ export const defaultSettings: ISettingInput[] = [
       {
       market: 'SA',
       brand: {
-        logoDark: '/icons/EV_org-sky.svg',
+        logoDark: '/images/naqaa/logo/hdh-logo-blue-no-background.svg',
         favicon: '/favicon.ico',
-        emailLogo: '/icons/EV_org-sky.svg',
-        primaryColor: '#eab308',
-        accentColor: '#0ea5e9',
-        fontFamily: 'geist',
+        emailLogo: '/images/naqaa/logo/hdh-logo-blue-no-background.svg',
+        primaryColor: '#0ea5e9',
+        accentColor: '#159105',
+        fontFamily: 'cairo',
         socialLinks: [
-          { name: 'Instagram', url: 'https://instagram.com/essentialvital' },
-          { name: 'X', url: 'https://x.com/essentialvital' },
-          { name: 'WhatsApp', url: 'https://wa.me/966500000000' },
+          { name: 'Instagram', url: 'https://www.instagram.com/hdhskincare/' },
+          { name: 'X', url: 'https://www.x.com/hdhskincare/' },
+          { name: 'WhatsApp', url: 'https://wa.me/966545082773' },
         ],
       },
       seo: {
-        titleTemplate: '%s | Essential Vital',
+        titleTemplate: '%s | Naqaa Elseha Pharmacy',
         defaultDescription:
-          'Discover premium, science-backed supplements designed to support your health and wellness goals.',
+          'Discover dermatologist-inspired skincare and trusted pharmacy essentials from Naqaa Elseha Pharmacy.',
         ogImage: '/opengraph-image.png',
         twitterHandle: '',
       },
       features: {
         reviews: true,
         browsingHistory: true,
-        cashOnDelivery: true,
+        cashOnDelivery: false,
       },
       navigation: {
         header: [
-          { name: 'todaysDeals', href: '/search?tag=todays-deal' },
-          { name: 'New Arrivals', href: '/search?tag=new-arrival' },
-          { name: 'Featured Products', href: '/search?tag=featured' },
+          { name: 'Shop', href: '/search' },
           { name: 'Best Sellers', href: '/search?tag=best-seller' },
-          {
-            name: 'Vitamins',
-            href: `/search?category=${encodeURIComponent('Vitamins')}`,
-          },
-          {
-            name: 'Supplements',
-            href: `/search?category=${encodeURIComponent('Supplements')}`,
-          },
-          {
-            name: 'Browsing History',
-            href: '/account/browsing-history',
-          },
+          { name: 'New Arrivals', href: '/search?tag=new-arrival' },
+          { name: 'About Us', href: '/page/about-us' },
+          { name: 'Contact Us', href: '/page/contact-us' },
         ],
         footer: [
           {
-            title: 'Get to Know Us',
+            title: 'Customer Service',
             links: [
-              { name: 'Careers', href: '/page/careers' },
-              { name: 'Blog', href: '/page/blog' },
+              { name: 'Contact Us', href: '/page/contact-us' },
+              { name: 'Shipping', href: '/page/shipping' },
+              { name: 'Returns', href: '/page/returns-policy' },
+            ],
+          },
+          {
+            title: 'Company',
+            links: [
               { name: 'About Us', href: '/page/about-us' },
-            ],
-          },
-          {
-            title: 'Make Money with Us',
-            links: [
-              { name: 'Sell products on', href: '/page/sell' },
-              {
-                name: 'Become an Affiliate',
-                href: '/page/become-affiliate',
-              },
-              {
-                name: 'Advertise Your Products',
-                href: '/page/advertise',
-              },
-            ],
-          },
-          {
-            title: 'Let Us Help You',
-            links: [
-              {
-                name: 'Shipping Rates & Policies',
-                href: '/page/shipping',
-              },
-              {
-                name: 'Returns & Replacements',
-                href: '/page/returns-policy',
-              },
-              { name: 'Help', href: '/page/help' },
+              { name: 'Privacy Policy', href: '/page/privacy-policy' },
+              { name: 'Conditions of Use', href: '/page/conditions-of-use' },
             ],
           },
         ],
       },
       email: {
-        senderName: 'Essential Vital',
-        senderEmail: 'contact@EssentialVital.com',
-        replyTo: '',
+        senderName: 'Naqaa Elseha Pharmacy',
+        senderEmail: 'contact@hdhderma.com',
+        replyTo: 'contact@hdhderma.com',
       },
       emailTemplates: {
         receipt: {
@@ -124,19 +93,19 @@ export const defaultSettings: ISettingInput[] = [
         },
       },
       seller: {
-        legalNameEn: 'NAKAA ELSEHA MEDICAL PHARMACY',
-        legalNameAr: 'صيدلية نقاء الصحة الطبية',
+        legalNameEn: 'Naqaa Elseha Pharmacy',
+        legalNameAr: 'صيدلية نقاء الصحة',
         vatNumber: '310161142300003',
         crNumber: '1185102259',
         nationalAddress: 'RFKB4744',
-        street: 'King Fahd Road',
+        street: 'Prince Bandar ibn Abdulaziz Road',
         buildingNumber: '1234',
-        citySubdivision: 'Al Olaya',
+        citySubdivision: 'Khalij District',
         city: 'Riyadh',
         postalCode: '12211',
         country: 'SA',
-        email: 'contact@EssentialVital.com',
-        phone: '+1 (123) 456-7890',
+        email: 'contact@hdhderma.com',
+        phone: '+966545082773',
       },
       invoice: {
         prefix: 'NEM',
@@ -152,37 +121,39 @@ export const defaultSettings: ISettingInput[] = [
         taxInclusive: true,
       },
       site: {
-        name: 'Essential Vital',
+        name: 'Naqaa Elseha Pharmacy',
         description:
-          'Discover premium, science-backed supplements designed to support your health and wellness goals. Shop natural, high-quality vitamins, minerals, and herbal formulas for energy, immunity, and overall well-being.',
-        keywords: 'Next Ecommerce, Next.js, Tailwind CSS, MongoDB',
-        url: 'https://www.essentialvital.com',
-        logo: '/icons/EV_org-sky.svg',
-        slogan: 'Spend less, enjoy more.',
-        author: 'Next Ecommerce',
-        copyright: '2024-2025, EssentialVital.com, Inc. or its affiliates',
-        email: 'contact@EssentialVital.com',
-        address: '123, Main Street, Anytown, CA, Zip 12345',
-        phone: '+1 (123) 456-7890',
+          'Discover dermatologist-inspired skincare and trusted pharmacy essentials from Naqaa Elseha Pharmacy. Shop HDH Derma and curated health, beauty and personal care products with fast delivery across Saudi Arabia.',
+        keywords:
+          'Naqaa Elseha Pharmacy, HDH Derma, skincare, pharmacy, health care, beauty, personal care, Saudi Arabia',
+        url: 'https://www.hdhderma.com',
+        logo: '/images/naqaa/logo/hdh-logo-blue-no-background.svg',
+        slogan: 'Healthy skin, trusted pharmacy care.',
+        author: 'Naqaa Elseha Pharmacy',
+        copyright: '2026, Naqaa Elseha Pharmacy. All rights reserved.',
+        email: 'contact@hdhderma.com',
+        address:
+          'Prince Bandar ibn Abdulaziz Road, Khalij District, East Riyadh, Saudi Arabia',
+        phone: '+966545082773',
       },
       carousels: [
         {
-          title: 'Most Popular Shoes For Sale',
+          title: 'HDH Whitening Cream',
           buttonCaption: 'Shop Now',
-          image: '/images/banner3.jpg',
-          url: '/search?category=Shoes',
+          image: '/images/naqaa/logo/kosha-hdh.png',
+          url: '/product/hdh-whitening-cream-75ml',
         },
         {
-          title: 'Best Sellers in T-Shirts',
+          title: 'HDH Repair Cream',
           buttonCaption: 'Shop Now',
-          image: '/images/banner1.jpg',
-          url: '/search?category=T-Shirts',
+          image: '/images/naqaa/logo/hdh-sea-1.png',
+          url: '/product/hdh-repair',
         },
         {
-          title: 'Best Deals on Wrist Watches',
-          buttonCaption: 'See More',
-          image: '/images/banner2.jpg',
-          url: '/search?category=Wrist Watches',
+          title: 'HDH Cleanser',
+          buttonCaption: 'Shop Now',
+          image: '/images/naqaa/logo/cloud1-hdh.png',
+          url: '/product/hdh-cleanser',
         },
       ],
       availableLanguages: i18n.locales.map((locale: { code: string; name: string }) => ({
@@ -231,12 +202,7 @@ export const defaultSettings: ISettingInput[] = [
         },
       ],
       defaultCurrency: 'SAR',
-      availablePaymentMethods: [
-        { name: 'Moyasar' },
-        { name: 'PayPal' },
-        { name: 'Stripe' },
-        { name: 'Cash On Delivery' },
-      ],
+      availablePaymentMethods: [{ name: 'Moyasar' }],
       defaultPaymentMethod: 'Moyasar',
       availableDeliveryDates: [
         {

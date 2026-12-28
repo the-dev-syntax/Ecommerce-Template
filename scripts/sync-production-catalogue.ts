@@ -4,7 +4,7 @@ import mongoose from 'mongoose'
 
 import productionData, {
   validateProductionData,
-} from '../lib/real-production-naqaa'
+} from '../lib/real-production-data'
 import { normalizeProductVariants } from '../lib/product-variants'
 import Product from '../lib/db/models/product.model'
 

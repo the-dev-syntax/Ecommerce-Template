@@ -2,7 +2,7 @@
 
 > **Important verification limitation:** there is no local MongoDB and no sandbox gateway credentials in this environment, so the DB atomic claim and live Stripe/PayPal/Moyasar refund calls were not exercised end-to-end. That must be done in staging with provider test keys before production.
 >
-> Use this list on a **staging** deployment with test/sandbox credentials. Never run `npm run seed` against production. `npm run seed:production` is only for a fresh production database after `lib/real-production-naqaa.ts` is filled.
+> Use this list on a **staging** deployment with test/sandbox credentials. Never run `npm run seed` against production. `npm run seed:production` is only for a fresh production database after `lib/real-production-data.ts` is filled.
 
 ## How to use this list
 
@@ -46,7 +46,7 @@
 | B5 | Translation key check | None | `npm run i18n:check` | en-US/ar/fr key sets match |
 | B6 | Production build | Free RAM on the build machine | `npm run build` (follow the Windows memory rule if building locally) | Build succeeds without heap/static-generation errors |
 | B7 | Production env validation | All production env values | `npm run check:production` | No missing keys, no test/sandbox keys in production |
-| B8 | Production seed data readiness | Real values in `lib/real-production-naqaa.ts` | `npm run check:production-data` | No `TODO`/placeholder values, one admin, products, settings and valid defaults |
+| B8 | Production seed data readiness | Real values in `lib/real-production-data.ts` | `npm run check:production-data` | No `TODO`/placeholder values, one admin, products, settings and valid defaults |
 | B9 | Development seed sanity | Staging DB only | `npm run check:seed-data` | Seed data validates and has no duplicate keys |
 | B10 | No secrets in the client bundle/repo | None | Search build/source for passwords, `sk_live`, `sk_test`, `totalena`, old seed emails | No credentials exposed |
 | B11 | Production URL/canonical | Final domain | Confirm `NEXT_PUBLIC_SITE_URL=https://www.essentialvital.com` and `metadataBase` match the domain | No localhost or preview URL in sitemap/robots/emails |
@@ -62,7 +62,7 @@
 | D3 | Payment-recovery index | Staging DB | Confirm the order recovery index is created on deploy | Cron queries are efficient |
 | D4 | Shipping-rate uniqueness (P1-18) | Decision on duplicate cleanup and staging DB access | Add/confirm the compound unique index and run the cleanup migration | No duplicate carrier/service/area rows |
 | D5 | Production settings | Real seller/VAT/brand/site/contact/shipping data | Run `npm run seed:production` on an **empty** DB or create settings in admin | Store has correct legal, tax, shipping and payment data |
-| D6 | Production users/products | Filled `lib/real-production-naqaa.ts` | Seed once on a fresh DB, then log in as admin | No demo orders/reviews, no dev users, real catalogue |
+| D6 | Production users/products | Filled `lib/real-production-data.ts` | Seed once on a fresh DB, then log in as admin | No demo orders/reviews, no dev users, real catalogue |
 | D7 | No demo data in production | Production DB | Count orders/reviews/users; verify no seeded demo rows | No fake paid orders or demo reviews |
 | D8 | Seed guard | `SEED_ALLOW_DESTRUCTIVE` unset in production | Attempt `npm run seed` in staging with production-like env | Script refuses without `--force`; production seed refuses a non-empty DB |
 | D9 | Restore drill | Backup | Restore the staging snapshot to a separate DB and boot once | Recovery procedure works |

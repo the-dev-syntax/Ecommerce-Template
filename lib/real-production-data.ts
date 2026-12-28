@@ -5,14 +5,17 @@ import type {
   IUserInput,
   IWebPageInput,
 } from "@/types";
+
+import bcrypt from "bcryptjs";
 import { i18n } from "@/i18n-config";
+import { businessStartingInfo as info } from "./business-starting-info";
 import { normalizeSaudiPhone } from "./phone";
 import { isProductExpired, normalizeExpiryDate } from "./product-expiry";
 
 /**
- * Single source of truth for the production seed: the Naqaa catalogue plus
- * the three HDH skincare products, together with production settings, legal
- * pages, templates and the readiness validator.
+ * Production seed data built from `business-starting-info.ts` and the Naqaa +
+ * three HDH product catalogue, together with legal pages, templates and the
+ * readiness validator.
  */
 
 type NaqaaCatalogItem = Pick<
@@ -1451,7 +1454,7 @@ const catalog: NaqaaCatalogItem[] = [
     countInStock: 6,
     taxCategory: "S",
   },
-  // HDH — Essential Vital skincare line
+  // HDH — skincare line
   {
     name: "HDH Whitening Cream 75ml",
     slug: "hdh-whitening-cream-75ml",
@@ -1565,29 +1568,24 @@ const settings: ISettingInput[] = [
   {
     market: 'SA',
     brand: {
-      logoDark: '/icons/EV_org-sky.svg',
-      favicon: '/favicon.ico',
-      emailLogo: '/icons/EV_org-sky.svg',
-      primaryColor: '#eab308',
-      accentColor: '#0ea5e9',
-      fontFamily: 'cairo',
-      socialLinks: [
-        { name: 'Instagram', url: 'https://instagram.com/essentialvital' },
-        { name: 'X', url: 'https://x.com/essentialvital' },
-        { name: 'WhatsApp', url: 'https://wa.me/966500000000' },
-      ],
+      logoDark: info.branding.logo,
+      favicon: info.branding.favicon,
+      emailLogo: info.branding.logo,
+      primaryColor: info.branding.primaryColor,
+      accentColor: info.branding.accentColor,
+      fontFamily: info.branding.fontFamily,
+      socialLinks: info.socialLinks.map((link) => ({ ...link })),
     },
     seo: {
-      titleTemplate: '%s | Essential Vital',
-      defaultDescription:
-        'Discover premium, science-backed supplements designed to support your health and wellness goals.',
+      titleTemplate: `%s | ${info.identity.publicNameEn}`,
+      defaultDescription: info.copy.description,
       ogImage: '/opengraph-image.png',
       twitterHandle: '',
     },
     features: {
       reviews: true,
       browsingHistory: true,
-      cashOnDelivery: true,
+      cashOnDelivery: info.commerce.cashOnDelivery,
     },
     navigation: {
       header: [
@@ -1617,9 +1615,9 @@ const settings: ISettingInput[] = [
       ],
     },
     email: {
-      senderName: 'Essential Vital',
-      senderEmail: 'contact@EssentialVital.com',
-      replyTo: '',
+      senderName: info.identity.publicNameEn,
+      senderEmail: info.contact.email,
+      replyTo: info.contact.email,
     },
     emailTemplates: {
       receipt: {
@@ -1653,23 +1651,23 @@ const settings: ISettingInput[] = [
       },
     },
     seller: {
-      legalNameEn: 'NAKAA ELSEHA MEDICAL PHARMACY',
-      legalNameAr: 'صيدلية نقاء الصحة الطبية',
-      vatNumber: '310161142300003',
-      crNumber: '1185102259',
-      nationalAddress: 'RFKB4744',
-      street: 'King Fahd Road',
-      buildingNumber: '1234',
-      citySubdivision: 'Al Olaya',
-      city: 'Riyadh',
-      postalCode: '12211',
-      country: 'SA',
-      email: 'contact@EssentialVital.com',
-      phone: '+966500000000',
+      legalNameEn: info.identity.legalNameEn,
+      legalNameAr: info.identity.legalNameAr,
+      vatNumber: info.legal.vatNumber,
+      crNumber: info.legal.crNumber,
+      nationalAddress: info.legal.nationalAddress,
+      street: info.legal.street,
+      buildingNumber: info.legal.buildingNumber,
+      citySubdivision: info.legal.citySubdivision,
+      city: info.legal.city,
+      postalCode: info.legal.postalCode,
+      country: info.legal.country,
+      email: info.contact.email,
+      phone: info.contact.phone,
     },
     invoice: {
-      prefix: 'NEM',
-      sequenceLength: 6,
+      prefix: info.commerce.invoice.prefix,
+      sequenceLength: info.commerce.invoice.sequenceLength,
     },
     common: {
       freeShippingMinPrice: 35,
@@ -1681,44 +1679,24 @@ const settings: ISettingInput[] = [
       taxInclusive: true,
     },
     site: {
-      name: 'Essential Vital',
-      description:
-        'Discover premium, science-backed supplements designed to support your health and wellness goals. Shop natural, high-quality vitamins, minerals, and herbal formulas for energy, immunity, and overall well-being.',
-      keywords: 'supplements, vitamins, minerals, health, wellness, Saudi Arabia',
-      url: 'https://www.essentialvital.com',
-      logo: '/icons/EV_org-sky.svg',
-      slogan: 'Spend less, enjoy more.',
-      author: 'Essential Vital',
-      copyright: '2025, Essential Vital. All rights reserved.',
-      email: 'contact@EssentialVital.com',
-      address: 'King Fahd Road, Al Olaya, Riyadh 12211, Saudi Arabia',
-      phone: '+966500000000',
+      name: info.identity.publicNameEn,
+      description: info.copy.description,
+      keywords: info.copy.keywords,
+      url: info.identity.domain,
+      logo: info.branding.logo,
+      slogan: info.copy.slogan,
+      author: info.identity.publicNameEn,
+      copyright: info.copy.copyright,
+      email: info.contact.email,
+      address: info.contact.addressEn,
+      phone: info.contact.phone,
     },
     availableLanguages: i18n.locales.map((locale) => ({
       code: locale.code,
       name: locale.name,
     })),
     defaultLanguage: 'en-US',
-    carousels: [
-      {
-        title: 'New Arrivals',
-        buttonCaption: 'Shop Now',
-        image: '/images/p11-1.jpg',
-        url: '/search?tag=new-arrival',
-      },
-      {
-        title: 'Featured Supplements',
-        buttonCaption: 'Shop Now',
-        image: '/images/p13-1.jpg',
-        url: '/search?tag=featured',
-      },
-      {
-        title: 'Best Sellers',
-        buttonCaption: 'See More',
-        image: '/images/p15-1.jpg',
-        url: '/search?tag=best-seller',
-      },
-    ],
+    carousels: info.carousel.map((slide) => ({ ...slide })),
     availableCurrencies: [
       {
         name: 'Saudi Riyal',
@@ -1758,11 +1736,10 @@ const settings: ISettingInput[] = [
       },
     ],
     defaultCurrency: 'SAR',
-    availablePaymentMethods: [
-      { name: 'Moyasar' },
-      { name: 'Cash On Delivery' },
-    ],
-    defaultPaymentMethod: 'Moyasar',
+    availablePaymentMethods: info.commerce.paymentMethods.map((method) => ({
+      ...method,
+    })),
+    defaultPaymentMethod: info.commerce.defaultPaymentMethod,
     availableDeliveryDates: [
       {
         name: 'Tomorrow',
@@ -1787,37 +1764,53 @@ const settings: ISettingInput[] = [
   },
 ]
 
-const users: IUserInput[] = [
-  {
-    name: 'Store Owner',
-    email: 'admin@essentialvital.com',
-    password: '$2b$12$ZQv0FUpGS.f8m8Hh6uH9suLlmlUUoOsjlZwpkSKf86eX34Qug6PHO',
-    role: 'admin',
-    emailVerified: new Date('2025-01-01T00:00:00.000Z'),
+type ProductionUserInput = IUserInput & {
+  phone: string
+  phoneVerified: boolean
+  phoneVerifiedAt: Date
+  verifiedPhones: { phone: string; verifiedAt: Date }[]
+}
+
+const verifiedAt = new Date('2026-01-01T00:00:00.000Z')
+
+const users: ProductionUserInput[] = info.users.map((user) => {
+  const password = /^\$2[aby]\$/.test(user.password)
+    ? user.password
+    : bcrypt.hashSync(user.password, 12)
+  return {
+    name: user.name,
+    email: user.email,
+    password,
+    role: user.role,
+    emailVerified: verifiedAt,
     verificationToken: null,
     verificationTokenExpires: null,
-    paymentMethod: 'Cash On Delivery',
+    paymentMethod: info.commerce.defaultPaymentMethod,
+    phone: user.phone,
+    phoneVerified: true,
+    phoneVerifiedAt: verifiedAt,
+    verifiedPhones: [{ phone: user.phone, verifiedAt }],
     address: {
-      fullName: 'Store Owner',
-      street: 'King Fahd Road',
-      city: 'Riyadh',
-      province: 'Riyadh',
-      postalCode: '12211',
-      country: 'SA',
-      phone: '+966500000001',
+      fullName: user.name,
+      street: info.legal.street,
+      city: info.legal.city,
+      province: info.legal.city,
+      postalCode: info.legal.postalCode,
+      country: info.legal.country,
+      phone: user.phone,
     },
-  },
-]
+  }
+})
 
 const webPages: IWebPageInput[] = [
   {
     title: 'About Us',
     slug: 'about-us',
-    content: `Welcome to **Essential Vital**, your trusted destination for premium, science-backed supplements. Our mission is to support your health and wellness goals with natural, high-quality vitamins, minerals, and herbal formulas.
+    content: `Welcome to **${info.identity.publicNameEn}** (${info.identity.publicNameAr}), your trusted destination for dermatologist-inspired skincare, pharmacy essentials and everyday wellness. We are proud to bring you the **HDH Derma** range alongside carefully selected health, beauty and personal care products.
 
-At **Essential Vital**, we prioritise customer satisfaction and quality. Our team curates a diverse selection of products for energy, immunity, and overall well-being, with fast shipping, secure payments, and responsive customer support.
+Our mission is to make effective, authentic skincare and pharmacy care accessible across Saudi Arabia — backed by knowledgeable pharmacists, secure payments, reliable delivery and responsive customer support.
 
-Thank you for choosing **Essential Vital** — we look forward to being part of your wellness journey.`,
+Thank you for choosing **${info.identity.publicNameEn}** — we look forward to supporting your health and confidence every day.`,
     isPublished: true,
   },
   {
@@ -1826,13 +1819,13 @@ Thank you for choosing **Essential Vital** — we look forward to being part of 
     content: `We are here to help. If you have any questions, concerns, or feedback, please reach out.
 
 **Customer Support**
-- Email: contact@EssentialVital.com
-- Phone: +966500000000
-- Live chat available on our website.
+- Email: ${info.contact.email}
+- Phone: ${info.contact.phone}
 
 **Head Office**
-- Address: King Fahd Road, Al Olaya, Riyadh 12211, Saudi Arabia
-- Phone: +966500000000
+- Address: ${info.contact.addressEn}
+- العنوان: ${info.contact.addressAr}
+- Phone: ${info.contact.phone}
 
 We look forward to assisting you. Your satisfaction is our priority.`,
     isPublished: true,
@@ -1844,9 +1837,9 @@ We look forward to assisting you. Your satisfaction is our priority.`,
 
 ## 1. Who We Are
 
-Essential Vital ("we", "us", or "our") operates the website and e-commerce platform at https://www.essentialvital.com. We are the data controller responsible for your personal information.
+${info.identity.legalNameEn} ("${info.identity.publicNameEn}", "we", "us", or "our") operates the website and e-commerce platform at ${info.identity.domain}. We are the data controller responsible for your personal information.
 
-**Contact:** contact@EssentialVital.com — King Fahd Road, Al Olaya, Riyadh 12211, Saudi Arabia
+**Contact:** ${info.contact.email} — ${info.contact.addressEn}
 
 ## 2. Information We Collect
 
@@ -1870,7 +1863,7 @@ Account data is kept while active plus 3 years; order records 7 years for tax co
 
 ## 7. Your Rights
 
-Contact contact@EssentialVital.com to access, correct, or delete your data. We respond within 30 days.
+Contact ${info.contact.email} to access, correct, or delete your data. We respond within 30 days.
 
 ## 8. Security
 
@@ -1880,7 +1873,7 @@ HTTPS, tokenised payments, bcrypt password hashing, and regular security reviews
   {
     title: 'Conditions of Use',
     slug: 'conditions-of-use',
-    content: `By using the Essential Vital website and placing orders, you agree to these conditions of use.
+    content: `By using the ${info.identity.publicNameEn} website (${info.identity.domain}) and placing orders, you agree to these conditions of use.
 
 ## 1. Accounts
 
@@ -1896,13 +1889,13 @@ We make every effort to display product information accurately. Colours and imag
 
 ## 4. Limitation of Liability
 
-Essential Vital is not liable for indirect or consequential damages arising from use of the site or products, to the extent permitted by law.
+${info.identity.publicNameEn} is not liable for indirect or consequential damages arising from use of the site or products, to the extent permitted by law.
 
 ## 5. Governing Law
 
 These conditions are governed by the laws of the Kingdom of Saudi Arabia.
 
-Contact: contact@EssentialVital.com`,
+Contact: ${info.contact.email}`,
     isPublished: true,
   },
   {
@@ -1919,7 +1912,7 @@ We want you to be happy with your purchase. If you are not satisfied, you may re
 
 ## Non-Returnable Items
 
-- Opened or used supplements (for health and safety reasons) are final sale.
+- Opened or used skincare, cosmetics or personal care products (for health and safety reasons) are final sale.
 - Gift cards are non-returnable and non-refundable.
 
 ## Refunds
@@ -1928,9 +1921,9 @@ Approved refunds are issued to the original payment method. Processing times dep
 
 ## How to Return
 
-Contact contact@EssentialVital.com with your order number and reason. Our team will guide you through the process.
+Contact ${info.contact.email} with your order number and reason. Our team will guide you through the process.
 
-Essential Vital — contact@EssentialVital.com`,
+${info.identity.publicNameEn} — ${info.contact.email}`,
     isPublished: true,
   },
   {
@@ -1958,7 +1951,7 @@ Once your order ships, you will receive a tracking number by email.
 
 ## Contact
 
-For shipping inquiries: contact@EssentialVital.com`,
+For shipping inquiries: ${info.contact.email}`,
     isPublished: true,
   },
 ]

@@ -111,9 +111,11 @@ Operational references:
   page, an expiry-alerts table in Inventory, and expiry counts on the
   dashboard; expired products cannot be published, reserved, priced into an
   order or kept in the cart. The production catalogue in
-  `lib/real-production-naqaa.ts` (121 Naqaa products + 3 HDH skincare
+  `lib/real-production-data.ts` (121 Naqaa products + 3 HDH skincare
   products) sets expiry dates where applicable; the development seed keeps its
-  own dates.
+  own dates. Business-specific details (brand, domain, contact, legal info,
+  logos, social links, copy, carousel, users and payment options) live in
+  `lib/business-starting-info.ts`.
 - **Hygiene**: removed commented-out legacy code and imports across pages,
   hooks and server actions (including the dead `VerifyClientToken` block), and
   replaced the untyped `window.debounce` (`as any`) used by the admin product

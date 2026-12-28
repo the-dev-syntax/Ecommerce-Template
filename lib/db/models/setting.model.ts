@@ -31,7 +31,7 @@ const settingSchema = new Schema<ISetting>(
       ],
     },
     seo: {
-      titleTemplate: { type: String, default: '%s | Essential Vital' },
+      titleTemplate: { type: String, default: '%s | Naqaa Elseha Pharmacy' },
       defaultDescription: { type: String, default: '' },
       ogImage: { type: String, default: '/og-preview.jpg' },
       twitterHandle: { type: String, default: '' },

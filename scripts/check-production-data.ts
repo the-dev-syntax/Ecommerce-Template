@@ -1,4 +1,4 @@
-import productionData, { validateProductionData } from '../lib/real-production-naqaa'
+import productionData, { validateProductionData } from '../lib/real-production-data'
 
 const problems = validateProductionData(productionData)
 
