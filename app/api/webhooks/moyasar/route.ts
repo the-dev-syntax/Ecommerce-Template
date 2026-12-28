@@ -205,12 +205,6 @@ export async function POST(req: NextRequest) {
           throw new Error('Moyasar refund reconciliation contention')
       }
 
-      // Dashboard refunds do not pass through the return/cancel pipelines;
-      // restock the un-restocked units of a full refund (idempotent).
-      if (refundedAmount === round2(current.totalPrice)) {
-        await restockFullyRefundedOrder(orderId)
-      }
-
       try {
         const creditNote = await createInvoiceForOrder(orderId, 'credit_note', {
           eventId: `moyasar-refund:${payment.id}:${refundedAmount.toFixed(2)}`,
@@ -225,6 +219,13 @@ export async function POST(req: NextRequest) {
           error instanceof Error ? error.message : 'Unknown error'
         )
       }
+
+      // Dashboard refunds do not pass through the return/cancel pipelines;
+      // restock the un-restocked units of a full refund (idempotent).
+      if (refundedAmount === round2(current.totalPrice)) {
+        await restockFullyRefundedOrder(orderId)
+      }
+
       return respond('processed')
     }
 

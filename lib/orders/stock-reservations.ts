@@ -242,58 +242,51 @@ export async function extendStockReservation(
     throw new Error('Stock reservation expired. Please restart checkout.')
 }
 
-/** Mark a reservation released after the caller has already restocked it. */
-export async function markStockReservationReleased(orderId: string) {
-  await StockReservation.updateOne(
-    { orderId: String(orderId), status: { $ne: 'released' } },
-    { $set: { status: 'released' } }
+/** Join the caller's transaction so the order and its stock cannot diverge. */
+export async function releaseOrderHold(
+  orderId: string,
+  paid: boolean,
+  session: mongoose.ClientSession
+) {
+  // Paid cancellation already restores inventory from the order's line items.
+  const hold = await StockReservation.findOneAndUpdate(
+    { orderId, status: paid ? { $in: ['committed', 'held'] } : 'held' },
+    { $set: { status: 'released' } },
+    { returnDocument: 'after', session }
   )
+  if (!hold || paid) return null
+  for (const item of hold.items) await changeStock(item, 1, session)
+  return hold
 }
 
-/**
- * Release an unpaid/cancelled order's held stock. The claim, all product
- * restocks and the final status write run in one transaction, so a crash
- * cannot leave a partially restocked reservation.
- */
-export async function releaseStockReservation(orderId: string, restock = true) {
-  const session = await mongoose.connection.startSession()
-  let reservation: IStockReservation | null = null
-  let committed = false
-
+export async function auditReleasedHold(hold: IStockReservation | null) {
+  if (!hold) return
   try {
-    await session.withTransaction(async () => {
-      reservation = await StockReservation.findOneAndUpdate(
-        { orderId: String(orderId), status: 'held' },
-        { $set: { status: 'releasing' } },
-        { returnDocument: 'after', session }
-      )
-      const claimed = reservation
-      if (!claimed) return
-
-      if (restock) {
-        for (const item of claimed.items) {
-          await changeStock(item, 1, session)
-        }
-      }
-      await StockReservation.updateOne(
-        { _id: claimed._id },
-        { $set: { status: 'released' } },
-        { session }
-      )
-      committed = true
-    })
-  } finally {
-    await session.endSession()
-  }
-
-  if (!committed || !reservation) return false
-  if (restock)
     await auditRelease(
-      reservation,
+      hold,
       'reservation_released',
       'Order cancelled or deleted'
     )
-  return true
+  } catch (error) {
+    logger.error('Unable to audit released stock', error)
+  }
+}
+
+export async function deleteUnpaidOrder(id: string) {
+  const { order, hold } = await mongoose.connection.transaction(
+    async (session) => {
+      const order = await Order.findOneAndDelete(
+        { _id: id, isPaid: { $ne: true } },
+        { session }
+      )
+      const hold = order
+        ? await releaseOrderHold(String(order._id), false, session)
+        : null
+      return { order, hold }
+    }
+  )
+  await auditReleasedHold(hold)
+  return order
 }
 
 /** Release expired unpaid reservations. Safe to call repeatedly. */

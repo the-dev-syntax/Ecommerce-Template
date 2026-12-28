@@ -510,4 +510,206 @@ test('isolated MongoDB replica set', { skip: !uri }, async (t) => {
       }
     }
   )
+  await t.test(
+    'failed inventory restoration rolls back cancellation and deletion',
+    async () => {
+      const { deleteUnpaidOrder } =
+        await import('../lib/orders/stock-reservations')
+      for (const slug of ['delete-atomic', 'cancel-atomic']) {
+        const { orderId } = await reserved(slug)
+        const action = () =>
+          slug === 'delete-atomic'
+            ? deleteUnpaidOrder(orderId)
+            : cancelOrderById(orderId)
+        await Product.updateOne(
+          { slug },
+          { $set: { 'variants.0.id': 'changed' } }
+        )
+        await assert.rejects(async () => {
+          await action()
+        }, /restore reserved inventory/)
+        assert.equal(
+          (await Order.findById(orderId).orFail()).status,
+          'pending_payment'
+        )
+        assert.equal((await Hold.findOne({ orderId }).orFail()).status, 'held')
+        await Product.updateOne({ slug }, { $set: { 'variants.0.id': slug } })
+        await action()
+        assert.equal(
+          (await Hold.findOne({ orderId }).orFail()).status,
+          'released'
+        )
+        await inventory(slug, 5)
+        assert.equal(
+          await Order.countDocuments({ _id: orderId }),
+          slug === 'delete-atomic' ? 0 : 1
+        )
+      }
+      const paid = await reserved('protect-paid')
+      await fulfillOrder(paid)
+      assert.equal(await deleteUnpaidOrder(paid.orderId), null)
+      await inventory('protect-paid', 4, 1)
+    }
+  )
+  await t.test(
+    'concurrent shipment requests record one tracking number and block cancellation',
+    async () => {
+      const { recordShipment } = await import('../lib/orders/shipping')
+      const pay = await reserved('dispatch')
+      const { orderId } = pay
+      const ship = (trackingNumber: string) =>
+        recordShipment(orderId, {
+          provider: 'manual',
+          trackingNumber,
+          status: 'in_transit',
+        })
+      await assert.rejects(ship('unpaid'), /not paid/)
+      await fulfillOrder(pay)
+      const results = await Promise.allSettled([ship('one'), ship('two')])
+      assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
+      await assert.rejects(ship('retry'), /already has/)
+      const order = await Order.findById(orderId).orFail()
+      assert.ok(['one', 'two'].includes(order.shipment!.trackingNumber))
+      assert.equal(
+        order.statusHistory?.filter((h) => h.status === 'shipped').length,
+        1
+      )
+      await assert.rejects(cancelOrderById(orderId), /In-transit/)
+      await inventory('dispatch', 4, 1)
+    }
+  )
+  await t.test(
+    'delivery is recorded once, requires shipment except pickup, and blocks recovery orders',
+    async () => {
+      const { recordDelivery, recordShipment } =
+        await import('../lib/orders/shipping')
+      const pay = await reserved('handover')
+      const { orderId } = pay
+      await fulfillOrder(pay)
+      await assert.rejects(recordDelivery(orderId), /shipped/)
+      await Order.updateOne(
+        { _id: orderId },
+        { $set: { isPickup: true, status: 'manual_review' } }
+      )
+      await assert.rejects(recordDelivery(orderId), /recovery/)
+      await Order.updateOne({ _id: orderId }, { $set: { status: 'paid' } })
+      await assert.rejects(
+        recordShipment(orderId, {
+          provider: 'manual',
+          trackingNumber: 'pickup',
+          status: 'in_transit',
+        }),
+        /Pickup/
+      )
+      const results = await Promise.all([
+        recordDelivery(orderId),
+        recordDelivery(orderId),
+      ])
+      assert.equal(results.filter(Boolean).length, 1)
+      const saved = await Order.findById(orderId).orFail()
+      assert.equal(
+        saved.statusHistory?.filter((h) => h.status === 'delivered').length,
+        1
+      )
+      assert.equal(saved.shipment?.deliveredAt, undefined)
+      const shipped = await reserved('shipped')
+      await fulfillOrder(shipped)
+      await recordShipment(shipped.orderId, {
+        provider: 'manual',
+        trackingNumber: 'regular',
+        status: 'in_transit',
+      })
+      const delivered = await recordDelivery(shipped.orderId)
+      assert.equal(delivered?.shipment?.status, 'delivered')
+      assert.equal(await recordDelivery(shipped.orderId), null)
+    }
+  )
+  await t.test(
+    'missing paid variants never count as restocked and can be retried',
+    async () => {
+      const { restockFullyRefundedOrder } =
+        await import('../lib/orders/refund-order')
+      for (const slug of ['paid-cancel', 'paid-return', 'paid-webhook']) {
+        const payment = await reserved(slug)
+        const { orderId } = payment
+        await fulfillOrder(payment)
+        if (slug === 'paid-return')
+          await Order.updateOne(
+            { _id: orderId },
+            { $set: { isDelivered: true, status: 'delivered' } }
+          )
+        if (slug === 'paid-webhook')
+          await Order.updateOne(
+            { _id: orderId },
+            { $set: { refundedAmount: 115, status: 'refunded' } }
+          )
+        const action = async () => {
+          if (slug === 'paid-cancel')
+            await cancelOrderById(orderId, 'test', {
+              manualReference: 'cancel',
+            })
+          if (slug === 'paid-return')
+            await processOrderReturn({
+              orderId,
+              reason: 'customer_return',
+              selections: [{ clientId: slug, quantity: 1 }],
+              manualReference: 'return',
+              idempotencyKey: slug,
+            })
+          if (slug === 'paid-webhook') await restockFullyRefundedOrder(orderId)
+        }
+        await Product.updateOne(
+          { slug },
+          { $set: { 'variants.0.id': 'unavailable' } }
+        )
+        await assert.rejects(action, /restock/)
+        assert.equal(
+          (await Order.findById(orderId).orFail()).items[0].restockedQuantity,
+          0
+        )
+        await inventory(slug, 4, 1)
+        await Product.updateOne({ slug }, { $set: { 'variants.0.id': slug } })
+        await action()
+        await inventory(slug, 5)
+        assert.equal(
+          (await Order.findById(orderId).orFail()).items[0].restockedQuantity,
+          1
+        )
+      }
+    }
+  )
+  await t.test(
+    'Moyasar cancellation and return check inventory before any refund request',
+    async (ctx) => {
+      const calls = ctx.mock.method(globalThis, 'fetch', async () => {
+        throw new Error('Unexpected gateway request')
+      })
+      const payment = await reserved('gateway-preflight')
+      const { orderId } = payment
+      await Order.updateOne(
+        { _id: orderId },
+        { $set: { paymentMethod: 'Moyasar' } }
+      )
+      await fulfillOrder({ ...payment, provider: 'Moyasar' })
+      await Product.updateOne(
+        { slug: 'gateway-preflight' },
+        { $set: { 'variants.0.id': 'changed' } }
+      )
+      await assert.rejects(cancelOrderById(orderId), /Cannot restock/)
+      await Order.updateOne(
+        { _id: orderId },
+        { $set: { isDelivered: true, status: 'delivered' } }
+      )
+      await assert.rejects(
+        processOrderReturn({
+          orderId,
+          reason: 'customer_return',
+          selections: [{ clientId: 'gateway-preflight', quantity: 1 }],
+          idempotencyKey: 'preflight',
+        }),
+        /Cannot restock/
+      )
+      assert.equal(calls.mock.callCount(), 0)
+    }
+  )
 })

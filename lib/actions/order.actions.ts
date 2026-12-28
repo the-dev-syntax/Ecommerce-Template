@@ -42,14 +42,14 @@ import { isProductExpired } from '../product-expiry'
 import { getSetting } from './setting.actions'
 import { revalidateAllLocales } from '../utils-serverOnly'
 import { isAdminOrOwner, requireAdmin, requireVerifiedUser } from '../access'
-import { isFullyRefunded } from '../orders/status'
+
 import { OrderWithUser } from '../db/models/order.model'
 import { fulfillOrder } from '../orders/fulfill-order'
 import { cancelOrderById, processOrderReturn } from '../orders/refund-order'
 import {
   extendStockReservation,
   pendingCheckout,
-  releaseStockReservation,
+  deleteUnpaidOrder,
   createReservedOrder,
 } from '../orders/stock-reservations'
 import type { IOrderReturnInput } from '@/types'
@@ -64,6 +64,7 @@ import {
   createStripeIntent,
   retrieveStripeIntent,
 } from '../payments/stripe'
+import { recordDelivery, recordShipment } from '../orders/shipping'
 import { getShippingProvider } from '../shipping'
 import { getShippingRates, hasActiveShippingRates } from '../shipping/rates'
 import { getExpiryAlertCounts, getLowStockCount } from './inventory.actions'
@@ -1567,10 +1568,7 @@ export async function deleteOrder(id: string) {
 
     // Delete atomically so a payment that lands between the check and the
     // delete cannot remove a paid order.
-    const res = await Order.findOneAndDelete({
-      _id: id,
-      isPaid: { $ne: true },
-    })
+    const res = await deleteUnpaidOrder(id)
     if (!res) {
       const stillExists = await Order.exists({ _id: id })
       if (!stillExists) throw new Error('Order not found')
@@ -1581,11 +1579,6 @@ export async function deleteOrder(id: string) {
       }
     }
 
-    try {
-      await releaseStockReservation(id, true)
-    } catch (error) {
-      logger.error('Order deleted, but releasing its stock failed', error)
-    }
 
     await logAdminAudit({
       actor: (await auth())?.user,
@@ -1741,15 +1734,6 @@ export async function shipOrder(
     }
 
     await connectToDatabase()
-    const order = await dbOrderWith3UserKeys(orderId)
-    if (!order) throw new Error('Order not found')
-    if (order.isCancelled) throw new Error('Order is cancelled')
-    if (isFullyRefunded(order))
-      throw new Error('Refunded orders cannot be shipped')
-    if (!order.isPaid) throw new Error('Order is not paid')
-    if (order.isDelivered) throw new Error('Order is already delivered')
-    if (order.isPickup)
-      throw new Error('Pickup orders do not require a shipment')
 
     const provider = getShippingProvider('manual')
     if (!provider) throw new Error('Shipping provider is unavailable')
@@ -1759,25 +1743,7 @@ export async function shipOrder(
       trackingUrl: trackingLink || undefined,
     })
 
-    order.status = 'shipped'
-    order.statusHistory = [
-      ...(order.statusHistory ?? []),
-      {
-        status: 'shipped',
-        at: new Date(),
-        note: `Tracking ${shipment.trackingNumber}`,
-        actorId: session?.user?.id,
-        actorEmail: session?.user?.email ?? '',
-      },
-    ]
-    order.shipment = {
-      provider: shipment.provider,
-      trackingNumber: shipment.trackingNumber,
-      trackingUrl: shipment.trackingUrl,
-      shippedAt: new Date(),
-      status: shipment.status,
-    }
-    await order.save()
+    const order = await recordShipment(orderId, shipment, session?.user)
 
     try {
       if (order.user?.email) await sendOrderShippedEmail({ order })
@@ -1817,37 +1783,8 @@ export async function deliverOrder(orderId: string) {
 
     await connectToDatabase()
 
-    const order = await dbOrderWith3UserKeys(orderId)
-
-    if (!order) throw new Error('Order not found')
-    if (order.isCancelled) throw new Error('Cancelled orders cannot be delivered')
-    if (isFullyRefunded(order))
-      throw new Error('Refunded orders cannot be delivered')
-    if (!order.isPaid) throw new Error('Order is not paid')
-    if (order.isDelivered)
-      return { success: true, message: 'Order is already delivered' }
-    if (!order.isPickup && !order.shipment?.trackingNumber)
-      throw new Error('Mark the order as shipped before delivery')
-
-    order.isDelivered = true
-    order.deliveredAt = new Date()
-    order.status = 'delivered'
-    order.statusHistory = [
-      ...(order.statusHistory ?? []),
-      {
-        status: 'delivered',
-        at: new Date(),
-        note: 'Delivered',
-        actorId: session?.user?.id,
-        actorEmail: session?.user?.email ?? '',
-      },
-    ]
-    if (order.shipment) {
-      order.shipment.deliveredAt = new Date()
-      order.shipment.status = 'delivered'
-    }
-
-    await order.save()
+    const order = await recordDelivery(orderId, session?.user)
+    if (!order) return { success: true, message: 'Order is already delivered' }
 
     try {
       if (order.user?.email) await sendAskReviewOrderItems({ order })
@@ -1907,5 +1844,3 @@ export async function resendOrderReceipt(orderId: string) {
     return { success: false, message: formatError(error) }
   }
 }
-
-

@@ -11,8 +11,8 @@ import { createInvoiceForOrder } from '@/lib/invoices/invoice'
 import { recordInventoryAdjustment } from '@/lib/inventory/adjustments'
 import { remainingRestockQuantity } from '@/lib/orders/restock'
 import {
-  markStockReservationReleased,
-  releaseStockReservation,
+  auditReleasedHold,
+  releaseOrderHold,
 } from '@/lib/orders/stock-reservations'
 import {
   calculateCancellationLines,
@@ -33,6 +33,21 @@ import {
 } from '@/lib/payments/moyasar'
 import { gatewayRefundCoversRequest } from '@/lib/returns/refund-state'
 import { round2 } from '@/lib/utils'
+
+// Check before calling the gateway. The transactional update checks again
+// because stock records can change while the remote refund is in progress.
+async function checkRestockTargets(lines: { product: string; variantId?: string }[]) {
+  if (!lines.length) return
+  const products = await Product.find({ _id: { $in: lines.map(line => line.product) } })
+    .select('_id variants.id').lean()
+  const byId = new Map(products.map(product => [String(product._id), product]))
+  for (const line of lines) {
+    const product = byId.get(String(line.product))
+    if (!product || (line.variantId && !product.variants?.some(v => v.id === line.variantId))) {
+      throw new Error('Cannot restock a missing product or variant')
+    }
+  }
+}
 
 function getMoyasarPaymentId(order: IOrder): string {
   const paymentId = order.moyasarPaymentId ?? order.paymentResult?.id
@@ -153,6 +168,7 @@ export async function processOrderReturn(
 
   if (provider === 'Moyasar') {
     assertMoyasarOrder(order)
+    await checkRestockTargets(lines.filter(line => line.returnPolicy === 'return_and_refund'))
     const paymentId = getMoyasarPaymentId(order)
     const payment = await fetchMoyasarPayment(paymentId)
     const gatewayRefunded = round2((payment.refunded ?? 0) / 100)
@@ -349,29 +365,28 @@ export async function processOrderReturn(
             { $inc: increment },
             { returnDocument: 'after', session }
           )
-          if (product) {
-            const variant = line.variantId
-              ? product.variants?.find((entry) => entry.id === line.variantId)
-              : undefined
-            const newStock = variant
-              ? variant.countInStock
-              : product.countInStock
-            restockAudit.push({
-              product: String(product._id),
-              productName: product.name,
-              variantId: variant?.id,
-              sku: variant?.sku,
-              variantLabel: variant
-                ? [variant.size, variant.color].filter(Boolean).join(' / ')
-                : '',
-              previousStock: newStock - line.quantity,
-              newStock,
-              quantityChange: line.quantity,
-              source: 'return_restocked',
-              orderId: String(fresh._id),
-              returnId,
-            })
-          }
+          if (!product) throw new Error('Cannot restock a missing product or variant')
+          const variant = line.variantId
+            ? product.variants?.find((entry) => entry.id === line.variantId)
+            : undefined
+          const newStock = variant
+            ? variant.countInStock
+            : product.countInStock
+          restockAudit.push({
+            product: String(product._id),
+            productName: product.name,
+            variantId: variant?.id,
+            sku: variant?.sku,
+            variantLabel: variant
+              ? [variant.size, variant.color].filter(Boolean).join(' / ')
+              : '',
+            previousStock: newStock - line.quantity,
+            newStock,
+            quantityChange: line.quantity,
+            source: 'return_restocked',
+            orderId: String(fresh._id),
+            returnId,
+          })
         }
       }
 
@@ -536,6 +551,8 @@ export async function cancelOrderById(
   if (wasPaid && remaining > 0) {
     if (order.paymentMethod === 'Moyasar' && previousRefunded <= 0) {
       assertMoyasarOrder(order)
+      if (!order.recoveryRefundKey)
+        await checkRestockTargets(order.items.filter(item => remainingRestockQuantity(item) > 0))
       const paymentId = getMoyasarPaymentId(order)
       let payment = await fetchMoyasarPayment(paymentId)
 
@@ -581,6 +598,7 @@ export async function cancelOrderById(
   const now = refundedAt ?? new Date()
   const session = await mongoose.connection.startSession()
   let alreadyCancelled = false
+  let releasedHold: Awaited<ReturnType<typeof releaseOrderHold>> = null
   const restockAudit: {
     product: string
     productName: string
@@ -601,10 +619,13 @@ export async function cancelOrderById(
       const fresh = await Order.findById(orderId).session(session)
       if (!fresh) throw new Error('Order not found')
 
+      releasedHold = null
       if (fresh.isCancelled) {
         alreadyCancelled = true
         return
       }
+      if (fresh.shipment?.status === 'in_transit')
+        throw new Error('In-transit orders cannot be cancelled. Mark the shipment returned first.')
       if (fresh.isDelivered)
         throw new Error('Delivered orders cannot be cancelled')
       if (fresh.isPaid !== wasPaid)
@@ -616,6 +637,7 @@ export async function cancelOrderById(
       // released/never decremented. Restocking on cancellation would create
       // phantom inventory.
       const skipRestock = !!fresh.recoveryRefundKey
+      releasedHold = await releaseOrderHold(String(fresh._id), wasPaid, session)
 
       if (wasPaid && !skipRestock) {
         for (const item of fresh.items) {
@@ -657,28 +679,27 @@ export async function cancelOrderById(
             { $inc: increment },
             { returnDocument: 'after', session }
           )
-          if (product) {
-            const variant = item.variantId
-              ? product.variants?.find((entry) => entry.id === item.variantId)
-              : undefined
-            const newStock = variant
-              ? variant.countInStock
-              : product.countInStock
-            restockAudit.push({
-              product: String(product._id),
-              productName: product.name,
-              variantId: variant?.id,
-              sku: variant?.sku,
-              variantLabel: variant
-                ? [variant.size, variant.color].filter(Boolean).join(' / ')
-                : '',
-              previousStock: newStock - restockQuantity,
-              newStock,
-              quantityChange: restockQuantity,
-              source: 'order_cancelled',
-              orderId: String(fresh._id),
-            })
-          }
+          if (!product) throw new Error('Cannot restock a missing product or variant')
+          const variant = item.variantId
+            ? product.variants?.find((entry) => entry.id === item.variantId)
+            : undefined
+          const newStock = variant
+            ? variant.countInStock
+            : product.countInStock
+          restockAudit.push({
+            product: String(product._id),
+            productName: product.name,
+            variantId: variant?.id,
+            sku: variant?.sku,
+            variantLabel: variant
+              ? [variant.size, variant.color].filter(Boolean).join(' / ')
+              : '',
+            previousStock: newStock - restockQuantity,
+            newStock,
+            quantityChange: restockQuantity,
+            source: 'order_cancelled',
+            orderId: String(fresh._id),
+          })
         }
         const previouslyRefunded = fresh.refundedAmount ?? 0
         if (refundedAmount > previouslyRefunded) {
@@ -757,20 +778,7 @@ export async function cancelOrderById(
     })
   }
 
-  if (!alreadyCancelled) {
-    try {
-      if (wasPaid) {
-        await markStockReservationReleased(orderId)
-      } else {
-        await releaseStockReservation(orderId, true)
-      }
-    } catch (error) {
-      logger.error(
-        'Order cancelled, but releasing its stock failed:',
-        error instanceof Error ? error.message : 'Unknown error'
-      )
-    }
-  }
+  await auditReleasedHold(releasedHold)
 
   const cancellationRefundDelta = round2(refundedAmount - previousRefunded)
   if (cancellationRefundDelta > 0) {
@@ -903,7 +911,7 @@ export async function restockFullyRefundedOrder(orderId: string) {
           },
           { returnDocument: 'after', session }
         )
-        if (!product) continue
+        if (!product) throw new Error('Cannot restock a missing product or variant')
 
         const variant = item.variantId
           ? product.variants?.find((entry) => entry.id === item.variantId)

@@ -48,9 +48,37 @@ export function isFullyRefunded(order: {
   )
 }
 
-export function statusHistoryEntry(
-  status: OrderStatus,
-  note?: string
-) {
+export function statusHistoryEntry(status: OrderStatus, note?: string) {
   return { status, at: new Date(), note }
+}
+
+type DispatchOrder = Pick<
+  IOrder,
+  | 'status'
+  | 'isPaid'
+  | 'isCancelled'
+  | 'totalPrice'
+  | 'refundedAmount'
+  | 'recoveryRefundKey'
+>
+
+export function dispatchBlockReason(order: DispatchOrder) {
+  if (order.isCancelled || order.status === 'cancelled')
+    return 'Order is cancelled'
+  if (!order.isPaid) return 'Order is not paid'
+  if (isFullyRefunded(order) || order.status === 'returned')
+    return 'Order was refunded or returned'
+  if (
+    order.recoveryRefundKey ||
+    order.status === 'refund_pending' ||
+    order.status === 'manual_review'
+  )
+    return 'Payment is in recovery'
+  return null
+}
+
+export function hasActiveShipment(order: Pick<IOrder, 'shipment'>) {
+  return Boolean(
+    order.shipment?.trackingNumber && order.shipment.status !== 'cancelled'
+  )
 }

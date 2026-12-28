@@ -14,7 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { IOrder } from '@/lib/db/models/order.model'
-import { deriveOrderStatus, isFullyRefunded } from '@/lib/orders/status'
+import { deriveOrderStatus, dispatchBlockReason, hasActiveShipment } from '@/lib/orders/status'
 import { cn, formatCurrency, formatDateTime } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import ProductPrice from '../product/product-price'
@@ -301,24 +301,21 @@ export default function OrderDetailsForm({
                   {t('Pay Order')}
                 </Link>
               )}
-            {isAdmin && !isPaid && paymentMethod === 'Cash On Delivery' && (
+            {isAdmin && !isPaid && !isCancelled && paymentMethod === 'Cash On Delivery' && (
               <ActionButton
                 caption={t('Mark as paid')}
                 action={() => updateOrderToPaid(order._id)}
               />
             )}
-            {isAdmin &&
-              isPaid &&
-              !isDelivered &&
-              !isCancelled &&
-              !isFullyRefunded(order) && (
-              <>
-                {!order.isPickup && <ShipOrderForm orderId={order._id} />}
+            {isAdmin && !isDelivered && !dispatchBlockReason(order) && (
+              order.isPickup || hasActiveShipment(order) ? (
                 <ActionButton
                   caption={t('Mark as delivered')}
                   action={() => deliverOrder(order._id)}
                 />
-              </>
+              ) : (
+                <ShipOrderForm orderId={order._id} />
+              )
             )}
             {isPaid && (
               <Link
