@@ -6,6 +6,8 @@ import StockReservation, {
   type IStockReservationItem,
 } from '@/lib/db/models/stock-reservation.model'
 import Product from '@/lib/db/models/product.model'
+import type { IOrderInput } from '@/types'
+import { CURRENT_TERMS_VERSION } from '@/lib/constants'
 import Order from '@/lib/db/models/order.model'
 import { connectToDatabase } from '@/lib/db'
 import { recordInventoryAdjustment } from '@/lib/inventory/adjustments'
@@ -38,8 +40,9 @@ async function changeStock(
       ? { _id: item.product, 'variants.id': item.variantId }
       : { _id: item.product },
     { $inc: stockIncrement(item, direction) },
-    { new: true, session }
+    { returnDocument: 'after', session }
   )
+  if (!product) throw new Error('Unable to restore reserved inventory')
   return product
 }
 
@@ -74,22 +77,34 @@ async function auditRelease(
   }
 }
 
-/** Atomically hold stock for a new order. */
-export async function reserveStockForOrder(order: {
-  _id: string
-  items: { product: string; variantId?: string; quantity: number }[]
-  paymentMethod?: string
-}) {
-  await connectToDatabase()
-  const existing = await StockReservation.findOne({
-    orderId: String(order._id),
-  }).lean()
-  if (existing) {
-    if (existing.status === 'released')
-      throw new Error('Stock reservation was already released')
-    return existing
-  }
+/** Only return a pending order if its inventory is still reserved. */
+export async function pendingCheckout(user: string, cartFingerprint: string) {
+  const order = await Order.findOne({
+    user,
+    cartFingerprint,
+    status: 'pending_payment',
+    isPaid: { $ne: true },
+    isCancelled: { $ne: true },
+  })
+  if (!order) return null
+  const orderId = String(order._id)
+  const active = await StockReservation.exists({
+    orderId,
+    status: 'held',
+    expiresAt: { $gt: new Date() },
+  })
+  if (active) return order
+  const released = await releaseExpiredReservations(orderId)
+  if (!released)
+    throw new Error('Order reservation unavailable. Please retry checkout.')
+  return null
+}
 
+/** Insert the pending order and hold its stock in the same transaction. */
+export async function createReservedOrder(
+  order: IOrderInput,
+  cartFingerprint: string
+) {
   const items: IStockReservationItem[] = order.items.map((item) => ({
     product: String(item.product),
     variantId: item.variantId ?? '',
@@ -106,17 +121,34 @@ export async function reserveStockForOrder(order: {
     quantityChange: number
   }[] = []
 
-  const session = await mongoose.connection.startSession()
-  let reservation: IStockReservation | null = null
   const now = new Date()
   const notExpired = {
+    isPublished: true,
     $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }],
   }
 
-  try {
-    await session.withTransaction(async () => {
-      // Stock decrements and the reservation document commit together, so a
-      // crash cannot leave stock reserved without a record to release it.
+  const createdOrder = await mongoose.connection.transaction(
+    async (session) => {
+      auditEntries.length = 0
+      const [pending] = await Order.create(
+        [
+          {
+            ...order,
+            cartFingerprint,
+            termsAcceptedAt: new Date(),
+            termsVersion: CURRENT_TERMS_VERSION,
+            status: 'pending_payment',
+            statusHistory: [
+              {
+                status: 'pending_payment',
+                at: new Date(),
+                note: 'Order created',
+              },
+            ],
+          },
+        ],
+        { session }
+      )
       for (const item of items) {
         const product = await Product.findOneAndUpdate(
           item.variantId
@@ -137,7 +169,7 @@ export async function reserveStockForOrder(order: {
                 ...notExpired,
               },
           { $inc: stockIncrement(item, -1) },
-          { new: true, session }
+          { returnDocument: 'after', session }
         )
         if (!product) {
           throw new Error('Not enough stock to reserve this order')
@@ -161,10 +193,10 @@ export async function reserveStockForOrder(order: {
         })
       }
 
-      const [created] = await StockReservation.create(
+      await StockReservation.create(
         [
           {
-            orderId: String(order._id),
+            orderId: String(pending._id),
             items,
             status: 'held',
             expiresAt: new Date(
@@ -177,39 +209,37 @@ export async function reserveStockForOrder(order: {
         ],
         { session }
       )
-      reservation = created
-    })
-  } finally {
-    await session.endSession()
-  }
+      return pending
+    }
+  )
 
   for (const entry of auditEntries) {
     await recordInventoryAdjustment({
       ...entry,
       source: 'order_reserved',
       reason: 'Order stock reservation',
-      orderId: String(order._id),
+      orderId: String(createdOrder._id),
     })
   }
 
-  if (!reservation)
-    throw new Error('Unable to create the stock reservation')
-  return reservation
+  return createdOrder
 }
 
 /**
  * Keep an unpaid order's stock hold alive while the customer works through a
- * gateway (intent creation / redirect). No-op for paid, committed or released
- * reservations.
+ * gateway. Reject payment initiation if the hold is no longer active.
  */
 export async function extendStockReservation(
   orderId: string,
   ttlMs = RESERVATION_TTL_MS
 ) {
-  await StockReservation.updateOne(
-    { orderId: String(orderId), status: 'held' },
-    { $set: { expiresAt: new Date(Date.now() + ttlMs) } }
+  const now = new Date()
+  const result = await StockReservation.updateOne(
+    { orderId: String(orderId), status: 'held', expiresAt: { $gt: now } },
+    { $max: { expiresAt: new Date(now.getTime() + ttlMs) } }
   )
+  if (!result.matchedCount)
+    throw new Error('Stock reservation expired. Please restart checkout.')
 }
 
 /** Mark a reservation released after the caller has already restocked it. */
@@ -225,10 +255,7 @@ export async function markStockReservationReleased(orderId: string) {
  * restocks and the final status write run in one transaction, so a crash
  * cannot leave a partially restocked reservation.
  */
-export async function releaseStockReservation(
-  orderId: string,
-  restock = true
-) {
+export async function releaseStockReservation(orderId: string, restock = true) {
   const session = await mongoose.connection.startSession()
   let reservation: IStockReservation | null = null
   let committed = false
@@ -238,7 +265,7 @@ export async function releaseStockReservation(
       reservation = await StockReservation.findOneAndUpdate(
         { orderId: String(orderId), status: 'held' },
         { $set: { status: 'releasing' } },
-        { new: true, session }
+        { returnDocument: 'after', session }
       )
       const claimed = reservation
       if (!claimed) return
@@ -270,14 +297,20 @@ export async function releaseStockReservation(
 }
 
 /** Release expired unpaid reservations. Safe to call repeatedly. */
-export async function releaseExpiredReservations() {
+export async function releaseExpiredReservations(orderId?: string) {
   await connectToDatabase()
   const expired = await StockReservation.find({
     status: 'held',
     expiresAt: { $lte: new Date() },
-  }).lean()
+    ...(orderId ? { orderId } : {}),
+  })
+    .sort({ expiresAt: 1 })
+    .limit(50)
+    .select('_id orderId')
+    .lean()
 
   let releasedCount = 0
+  let failures = 0
   for (const candidate of expired) {
     const session = await mongoose.connection.startSession()
     let claimedReservation: IStockReservation | null = null
@@ -286,10 +319,16 @@ export async function releaseExpiredReservations() {
 
     try {
       await session.withTransaction(async () => {
+        committed = false
+        skippedPaid = false
         claimedReservation = await StockReservation.findOneAndUpdate(
-          { _id: candidate._id, status: 'held' },
+          {
+            _id: candidate._id,
+            status: 'held',
+            expiresAt: { $lte: new Date() },
+          },
           { $set: { status: 'releasing' } },
-          { new: true, session }
+          { returnDocument: 'after', session }
         )
         const claimed = claimedReservation
         if (!claimed) return
@@ -343,6 +382,7 @@ export async function releaseExpiredReservations() {
         committed = true
       })
     } catch (error) {
+      failures += 1
       logger.error(
         `Failed to release expired reservation ${String(candidate._id)}:`,
         error
@@ -363,5 +403,7 @@ export async function releaseExpiredReservations() {
     }
   }
 
+  if (failures)
+    throw new Error(`Failed to release ${failures} stock reservations`)
   return releasedCount
 }

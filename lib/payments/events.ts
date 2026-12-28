@@ -42,7 +42,7 @@ export async function beginPaymentEvent(input: {
               message: '',
             },
           },
-          { new: true }
+          { returnDocument: 'after' }
         )
         if (retried) return { duplicate: false as const, event: retried }
       }

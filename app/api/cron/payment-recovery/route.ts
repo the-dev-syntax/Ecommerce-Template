@@ -37,6 +37,10 @@ export async function GET(req: NextRequest) {
       'PayPal reconciliation failed:',
       error instanceof Error ? error.name : 'Unknown error'
     )
+    return NextResponse.json(
+      { error: 'PayPal reconciliation failed', retried: results.length },
+      { status: 503 }
+    )
   }
   return NextResponse.json({
     retried: results.length,

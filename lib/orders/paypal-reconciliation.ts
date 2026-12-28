@@ -103,7 +103,7 @@ export async function reconcilePayPalPayments(limit = 20) {
       const expectedCurrency = (order.currency || 'USD').toUpperCase()
       if (
         !(amountPaid > 0) ||
-        Math.abs(amountPaid - expectedAmount) > 0.01 ||
+        amountPaid !== expectedAmount ||
         currency !== expectedCurrency
       ) {
         results.push({

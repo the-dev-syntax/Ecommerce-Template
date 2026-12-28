@@ -29,6 +29,7 @@ import {
   type RecoveryResult,
 } from './payment-recovery-state'
 import { round2 } from '@/lib/utils'
+import { isFullyRefunded } from './status'
 
 const RETRY_DELAY_MS = 2 * 60 * 1000
 
@@ -98,7 +99,7 @@ async function refundWithProvider(input: {
       }
     }
     if (
-      Math.abs(intent.amount / 100 - input.amount) > 0.01 ||
+      intent.amount !== Math.round(input.amount * 100) ||
       intent.currency.toUpperCase() !== input.currency.toUpperCase()
     ) {
       return {
@@ -112,7 +113,7 @@ async function refundWithProvider(input: {
     const succeeded = existing.data
       .filter((refund) => refund.status === 'succeeded')
       .reduce((total, refund) => total + refund.amount, 0)
-    if (succeeded >= Math.round(input.amount * 100) - 1) {
+    if (succeeded >= Math.round(input.amount * 100)) {
       return {
         status: 'succeeded',
         refundId: existing.data.find((refund) => refund.status === 'succeeded')
@@ -192,7 +193,7 @@ async function refundWithProvider(input: {
       }
     }
     if (
-      Math.abs(Number(capture?.amount?.value ?? 0) - input.amount) > 0.01 ||
+      round2(Number(capture?.amount?.value ?? 0)) !== round2(input.amount) ||
       String(capture?.amount?.currency_code ?? '').toUpperCase() !==
         input.currency.toUpperCase()
     ) {
@@ -295,7 +296,7 @@ async function notifyRecoveryOutcome(input: {
           recoveryNotifiedAt: new Date(),
         },
       },
-      { new: false }
+      { returnDocument: 'before' }
     )
     if (!claimed) return
 
@@ -387,7 +388,7 @@ async function markRefunded(input: {
         },
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   )
 
   if (updated) {
@@ -552,7 +553,7 @@ export async function recoverCapturedPayment(input: {
   if (
     order.status === 'refunded' ||
     order.recoveryRefundStatus === 'refunded' ||
-    round2(order.refundedAmount ?? 0) >= round2(order.totalPrice) - 0.01
+    isFullyRefunded(order)
   ) {
     return { outcome: 'already_refunded', message: 'Refund already completed' }
   }
@@ -647,7 +648,7 @@ export async function recoverCapturedPayment(input: {
         },
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   )
 
   if (!claimed) {

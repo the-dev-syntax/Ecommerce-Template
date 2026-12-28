@@ -116,9 +116,20 @@ export async function POST(req: NextRequest) {
       return respond('ignored', 'Order not found')
     }
 
+    if (order.paymentMethod !== 'Moyasar') {
+      return respond('ignored', 'Order is not a Moyasar order')
+    }
     if (event.type === 'payment_refunded') {
       if (!order.isPaid) {
         throw new Error('Refund received before the order was paid')
+      }
+      if (
+        payment.id !== paymentId ||
+        payment.id !== (order.paymentResult?.id || order.moyasarPaymentId) ||
+        payment.amount !== toMoyasarAmount(order.totalPrice) ||
+        payment.currency?.toUpperCase() !== order.currency?.toUpperCase()
+      ) {
+        return respond('ignored', 'Refund does not match the recorded payment')
       }
       // Keep the order in sync when a refund is issued from the dashboard.
       const refundedAmount = round2((payment.refunded ?? 0) / 100)
@@ -131,18 +142,18 @@ export async function POST(req: NextRequest) {
         if (refundedAmount <= previousRefunded) {
           // A retry of a fully refunded event must still be able to finish a
           // restock that failed on the first attempt.
-          if (refundedAmount >= round2(current.totalPrice) - 0.01) {
+          if (refundedAmount === round2(current.totalPrice)) {
             await restockFullyRefundedOrder(orderId)
           }
           return respond('ignored', 'Refund already recorded')
         }
-        if (refundedAmount > round2(current.totalPrice) + 0.01) {
+        if (refundedAmount > round2(current.totalPrice)) {
           return respond('ignored', 'Refund exceeds the order total')
         }
 
         refundDelta = round2(refundedAmount - previousRefunded)
         const fullRefund =
-          refundedAmount >= round2(current.totalPrice) - 0.01
+          refundedAmount === round2(current.totalPrice)
         const updated = await Order.findOneAndUpdate(
           { _id: current._id, refundedAmount: previousRefunded },
           {
@@ -180,7 +191,7 @@ export async function POST(req: NextRequest) {
               },
             },
           },
-          { new: true }
+          { returnDocument: 'after' }
         )
         if (updated) {
           current = updated
@@ -196,7 +207,7 @@ export async function POST(req: NextRequest) {
 
       // Dashboard refunds do not pass through the return/cancel pipelines;
       // restock the un-restocked units of a full refund (idempotent).
-      if (refundedAmount >= round2(current.totalPrice) - 0.01) {
+      if (refundedAmount === round2(current.totalPrice)) {
         await restockFullyRefundedOrder(orderId)
       }
 
@@ -215,11 +226,6 @@ export async function POST(req: NextRequest) {
         )
       }
       return respond('processed')
-    }
-
-    if (order.paymentMethod !== 'Moyasar') {
-      logger.error('Moyasar webhook received for a non-Moyasar order')
-      return respond('ignored', 'Order is not a Moyasar order')
     }
 
     if (!isMoyasarPaid(payment.status)) {

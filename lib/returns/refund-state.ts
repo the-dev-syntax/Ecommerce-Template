@@ -9,7 +9,7 @@ export function gatewayRefundCoversRequest(input: {
   requested: number
 }): boolean {
   return (
-    input.gatewayRefunded >=
-    input.recordedRefunded + input.requested - 0.01
+    Math.round(input.gatewayRefunded * 100) >=
+    Math.round(input.recordedRefunded * 100) + Math.round(input.requested * 100)
   )
 }

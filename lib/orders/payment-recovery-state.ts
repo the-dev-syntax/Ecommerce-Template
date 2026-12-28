@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { isFullyRefunded } from './status'
 
 export const RECOVERY_MAX_ATTEMPTS = 5
 export const RECOVERY_STALE_PROCESSING_MS = 10 * 60 * 1000
@@ -90,11 +91,7 @@ export function canClaimRecovery(
     order.recoveryRefundStatus === 'manual_review'
   )
     return false
-  if (
-    (order.refundedAmount ?? 0) >= (order.totalPrice ?? 0) - 0.01 &&
-    (order.totalPrice ?? 0) > 0
-  )
-    return false
+  if (isFullyRefunded(order)) return false
   if ((order.recoveryRefundAttempts ?? 0) >= RECOVERY_MAX_ATTEMPTS)
     return false
   if (!order.recoveryRefundKey) return true

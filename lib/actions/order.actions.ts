@@ -48,10 +48,9 @@ import { fulfillOrder } from '../orders/fulfill-order'
 import { cancelOrderById, processOrderReturn } from '../orders/refund-order'
 import {
   extendStockReservation,
-  releaseExpiredReservations,
+  pendingCheckout,
   releaseStockReservation,
-  reserveStockForOrder,
-  RESERVATION_TTL_MS,
+  createReservedOrder,
 } from '../orders/stock-reservations'
 import type { IOrderReturnInput } from '@/types'
 import { priceOrderItems } from '../tax'
@@ -67,7 +66,6 @@ import {
 } from '../payments/stripe'
 import { getShippingProvider } from '../shipping'
 import { getShippingRates, hasActiveShippingRates } from '../shipping/rates'
-import { CURRENT_TERMS_VERSION } from '../constants'
 import { getExpiryAlertCounts, getLowStockCount } from './inventory.actions'
 import { limitCartPricingByIP } from '../rate-limit'
 import {
@@ -133,7 +131,7 @@ async function dbOrderWith3UserKeys(orderId: string): Promise<OrderWithUser | nu
 }
 // Rebuild order items from the database so prices, stock, names and images
 // can never be supplied or tampered with by the browser.
-const buildOrderItems = async (clientItems: OrderItem[]) => {
+const buildOrderItems = async (clientItems: OrderItem[], deferStockCheck = false) => {
   if (!Array.isArray(clientItems) || clientItems.length === 0)
     throw new Error('Order must contain at least one item')
   if (clientItems.length > 50)
@@ -197,7 +195,7 @@ const buildOrderItems = async (clientItems: OrderItem[]) => {
     const availableStock = variant
       ? variant.countInStock
       : product.countInStock
-    if (quantity > availableStock)
+    if (!deferStockCheck && quantity > availableStock)
       throw new Error(`Not enough stock for ${product.name}`)
 
     const image = variant?.image || product.images?.[0]
@@ -330,7 +328,8 @@ export const createOrderFromCart = async (
   await connectToDatabase()
 
   // Ignore every price/stock field sent by the browser.
-  const items = await buildOrderItems(clientSideCart.items)
+  // A retry may already own the last unit. New orders check stock atomically.
+  const items = await buildOrderItems(clientSideCart.items, true)
   const shippingAddress = clientSideCart.shippingAddress
     ? ShippingAddressSchema.parse(clientSideCart.shippingAddress)
     : undefined
@@ -520,60 +519,18 @@ export const createOrderFromCart = async (
     )
     .digest('hex')
 
-  const duplicate = await Order.findOne({
-    user: userId,
-    cartFingerprint,
-    status: 'pending_payment',
-    isCancelled: { $ne: true },
-    // Match the stock reservation lifetime: an older order may no longer hold
-    // stock, so it must not be reused as the "same" checkout.
-    createdAt: { $gte: new Date(Date.now() - RESERVATION_TTL_MS) },
-  }).sort({ createdAt: -1 })
+  const duplicate = await pendingCheckout(userId, cartFingerprint)
   if (duplicate) return duplicate
 
-  let created
   try {
-    created = await Order.create({
-      ...order,
-      cartFingerprint,
-      termsAcceptedAt: new Date(),
-      termsVersion: CURRENT_TERMS_VERSION,
-      status: 'pending_payment',
-      statusHistory: [
-        { status: 'pending_payment', at: new Date(), note: 'Order created' },
-      ],
-    })
+    return await createReservedOrder(order, cartFingerprint)
   } catch (error) {
-    // Two concurrent createOrderFromCart calls with the same cart race past
-    // the lookup above; the partial unique index lets only one insert win.
-    // Return the winner to the loser instead of failing checkout.
     if ((error as { code?: number }).code === 11000) {
-      const winner = await Order.findOne({
-        user: userId,
-        cartFingerprint,
-        status: 'pending_payment',
-        isCancelled: { $ne: true },
-      }).sort({ createdAt: -1 })
+      const winner = await pendingCheckout(userId, cartFingerprint)
       if (winner) return winner
     }
     throw error
   }
-  try {
-    await releaseExpiredReservations()
-    await reserveStockForOrder({
-      ...created.toObject(),
-      _id: String(created._id),
-      paymentMethod: created.paymentMethod,
-    })
-  } catch (error) {
-    await Order.deleteOne({ _id: created._id })
-    throw new Error(
-      error instanceof Error
-        ? error.message
-        : 'Unable to reserve stock for this order'
-    )
-  }
-  return created
 }
 
 // for Paypal :

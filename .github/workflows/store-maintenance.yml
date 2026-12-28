@@ -1,0 +1,40 @@
+name: Store maintenance
+
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '6,21,36,51 * * * *'
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    concurrency:
+      group: store-maintenance-${{ github.event.schedule }}
+      cancel-in-progress: false
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Run authenticated maintenance
+        shell: bash
+        run: |
+          set -eu
+          : "${CRON_SECRET:?Configure the matching production CRON_SECRET in GitHub Actions}"
+          jobs=(payment-recovery stock-reservations)
+          if [[ "${{ github.event.schedule }}" == '6,21,36,51 * * * *' ]]; then
+            jobs=(zatca)
+          fi
+          failed=0
+          for job in "${jobs[@]}"; do
+            status=$(curl --silent --show-error --max-time 90 --output /dev/null \
+              --write-out '%{http_code}' --header "Authorization: Bearer $CRON_SECRET" \
+              "https://www.hdhderma.com/api/cron/$job") || status=failed
+            echo "$job HTTP $status"
+            if [[ "$status" != 200 ]]; then
+              echo "::error::$job failed"
+              failed=1
+            fi
+          done
+          exit "$failed"

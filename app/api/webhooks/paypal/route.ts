@@ -78,7 +78,7 @@ async function handleCaptureCompleted(
   const expectedAmount = round2(order.totalPrice)
   const expectedCurrency = (order.currency || 'USD').toUpperCase()
   if (
-    Math.abs(amountPaid - expectedAmount) > 0.01 ||
+    amountPaid !== expectedAmount ||
     currency !== expectedCurrency
   ) {
     return {

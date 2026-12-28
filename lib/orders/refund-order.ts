@@ -215,7 +215,7 @@ export async function processOrderReturn(
         refundedAmount >= payment.amount / 100 ? 'refunded' : payment.status
     }
   } else {
-    if (previousRefunded + refundAmount > round2(order.totalPrice) + 0.01)
+    if (round2(previousRefunded + refundAmount) > round2(order.totalPrice))
       throw new Error('Refund exceeds the order total')
     if (!refundReference)
       throw new Error(
@@ -223,7 +223,7 @@ export async function processOrderReturn(
       )
   }
 
-  if (provider === 'Moyasar' && refundedAmount > round2(order.totalPrice) + 0.01) {
+  if (provider === 'Moyasar' && refundedAmount > round2(order.totalPrice)) {
     throw new Error('Refund exceeds the order total')
   }
 
@@ -268,7 +268,7 @@ export async function processOrderReturn(
         freshLines.reduce((sum, line) => sum + line.grossAmount, 0) +
           freshShipping
       )
-      if (Math.abs(freshRefund - refundAmount) >= 0.01) {
+      if (freshRefund !== refundAmount) {
         throw new Error('The order changed while the refund was processed')
       }
       const freshPreviousRefunded = round2(fresh.refundedAmount ?? 0)
@@ -276,12 +276,12 @@ export async function processOrderReturn(
         provider === 'Moyasar'
           ? refundedAmount
           : round2(freshPreviousRefunded + freshRefund)
-      if (nextRefundedAmount > round2(fresh.totalPrice) + 0.01) {
+      if (nextRefundedAmount > round2(fresh.totalPrice)) {
         throw new Error('Refund exceeds the order total')
       }
       refundedAmount = nextRefundedAmount
       fullyRefunded =
-        nextRefundedAmount >= round2(fresh.totalPrice) - 0.01
+        nextRefundedAmount === round2(fresh.totalPrice)
 
       const [createdReturn] = await OrderReturn.create(
         [
@@ -347,7 +347,7 @@ export async function processOrderReturn(
               ? { _id: line.product, 'variants.id': line.variantId }
               : { _id: line.product },
             { $inc: increment },
-            { new: true, session }
+            { returnDocument: 'after', session }
           )
           if (product) {
             const variant = line.variantId
@@ -639,7 +639,7 @@ export async function cancelOrderById(
               },
             },
             { $set: { 'items.$.restockedQuantity': item.quantity } },
-            { new: true, session }
+            { returnDocument: 'after', session }
           )
           if (!claimed) continue
 
@@ -655,7 +655,7 @@ export async function cancelOrderById(
               ? { _id: item.product, 'variants.id': item.variantId }
               : { _id: item.product },
             { $inc: increment },
-            { new: true, session }
+            { returnDocument: 'after', session }
           )
           if (product) {
             const variant = item.variantId
@@ -773,7 +773,7 @@ export async function cancelOrderById(
   }
 
   const cancellationRefundDelta = round2(refundedAmount - previousRefunded)
-  if (cancellationRefundDelta > 0.01) {
+  if (cancellationRefundDelta > 0) {
     try {
       const cancellationOrder = await Order.findById(orderId).lean()
       if (cancellationOrder) {
@@ -792,7 +792,7 @@ export async function cancelOrderById(
             shippingAmount
         )
         const linesMatchRefund =
-          Math.abs(lineTotal - cancellationRefundDelta) < 0.01
+          lineTotal === cancellationRefundDelta
 
         const creditNote = await createInvoiceForOrder(
           orderId,
@@ -884,7 +884,7 @@ export async function restockFullyRefundedOrder(orderId: string) {
             },
           },
           { $set: { 'items.$.restockedQuantity': item.quantity } },
-          { new: true, session }
+          { returnDocument: 'after', session }
         )
         if (!claimed) continue
 
@@ -901,7 +901,7 @@ export async function restockFullyRefundedOrder(orderId: string) {
                 : {}),
             },
           },
-          { new: true, session }
+          { returnDocument: 'after', session }
         )
         if (!product) continue
 

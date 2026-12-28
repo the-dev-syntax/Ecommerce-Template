@@ -60,7 +60,7 @@ These are present and covered by automated tests or code review. They still need
 ### 1.2 Production data and settings
 
 - [x] **PR-04 — Fill `lib/real-production-data.ts`.** Done: real business data + Naqaa/HDH catalogue + legal pages; business answers live in `lib/business-starting-info.ts`; `npm run check:production-data` passes.
-  - Existing non-empty databases: do **not** run `seed:production` (it requires an empty database and wipes data). Run `npm run sync:production-catalogue` instead; it upserts the 124 catalogue products by slug, preserves orders/users/reviews, and unpublishes products that are no longer in the catalogue. Use `-- --dry-run` to preview.
+  - For existing databases, preview with `npm run sync:production-catalogue -- --dry-run`. Run `npm run sync:production-catalogue` to insert new products and update matching products by slug. Existing product and variant stock, sales and reviews are preserved. Use inventory adjustments for stock corrections. Resolve variant identity changes separately. Add `--unpublish-missing` after `--` only when the source is complete. The sync requires MongoDB transactions.
   - Store identity: name, slogan, description, keywords, URL, logo, email, phone, address, copyright, author.
   - Brand: dark logo, favicon, email logo, primary/accent colours, font.
   - Seller/legal: legal name (EN/AR), 15-digit VAT number, CR number, national address, street, building number, district, city, postal code, seller email/phone.
@@ -118,7 +118,7 @@ These are present and covered by automated tests or code review. They still need
 
 ### 1.6 Cron and background jobs
 
-- [ ] **PR-14 — Schedule every cron.** The schedules were added to `vercel.json`, then the file was temporarily removed because Vercel Hobby rejects sub-daily/multiple cron jobs at deploy time. Before public launch, restore `vercel.json` with the `crons` array (Pro plan) or configure an external scheduler (e.g. QStash) for:
+- [ ] **PR-14 — Activate store maintenance.** Set GitHub Actions repository secret `CRON_SECRET` to match Vercel Production. Enable Actions and merge `.github/workflows/store-maintenance.yml` into the default branch. Confirm the production host serves the endpoints directly, check runner minutes and enable failed-workflow notifications. Use only one scheduler.
   - `/api/cron/stock-reservations` (releases expired stock holds; run every 5–15 min).
   - `/api/cron/payment-recovery` (retries provider refunds; run every 5–15 min).
   - `/api/cron/zatca` (retries ZATCA submissions; run every 15 min).
@@ -491,3 +491,15 @@ short bio automatically unless an admin has customised the SEO description.
 **فقرة تعريفية:**
 
 تجمع صيدلية نقاء الصحة بين العناية بالبشرة المستوحاة من خبرة الصيادلة ومستلزمات الصيدلية اليومية في مكان واحد. اكتشف مجموعة HDH Derma إلى جانب منتجات مختارة للعناية بالصحة والجمال والعناية الشخصية، مع دفع آمن عبر ميسر وتوصيل موثوق لجميع مناطق المملكة العربية السعودية.
+
+### Local MongoDB integration tests
+
+Run `npm run test:mongo` after installing development dependencies. The first
+run downloads MongoDB 7.0.24. The runner starts one disposable replica set
+on 127.0.0.1, uses synthetic data in a fresh database, and shuts it down
+afterward. It does not load the store environment. Gateway responses, email,
+and ZATCA submission are simulated. The regular test suite skips this group
+unless the runner supplies its dedicated local URI.
+
+The test worker uses a 384 MB JavaScript heap limit and MongoDB uses a 256 MB
+WiredTiger cache. These limits do not cap total process memory.

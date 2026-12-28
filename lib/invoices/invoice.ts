@@ -34,7 +34,7 @@ async function allocateInvoiceNumber(prefix: string, sequenceLength: number) {
       const counter = await InvoiceCounter.findOneAndUpdate(
         { _id: key },
         { $inc: { seq: 1 } },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
       )
 
       return `${prefix}-${year}-${String(counter.seq).padStart(sequenceLength, '0')}`
@@ -195,7 +195,7 @@ export async function createInvoiceForOrder(
       }
       if (
         options.refundedAmount !== undefined &&
-        Math.abs(round2(options.refundedAmount) - total) >= 0.01
+        round2(options.refundedAmount) !== total
       ) {
         throw new Error('Credit note total does not match the refunded amount')
       }

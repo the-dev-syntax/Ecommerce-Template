@@ -114,5 +114,12 @@ export function getSiteUrl(fallback?: string): string {
     )
   }
 
-  return raw.replace(/\/+$/, '')
+  const url = new URL(raw.trim())
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+    throw new Error('Expected a public HTTP(S) site origin')
+  // Correct the duplicated separator in the deployed www hostname.
+  url.hostname = url.hostname.replace(/^www\.{2,}/, 'www.')
+  if (url.hostname.includes('..') || url.hostname.startsWith('.'))
+    throw new Error('Invalid public site hostname')
+  return url.origin
 }

@@ -45,7 +45,7 @@ async function sendReceiptOnce(orderId: string) {
   const claimed = await Order.findOneAndUpdate(
     { _id: orderId, receiptSentAt: null },
     { $set: { receiptSentAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   )
   if (!claimed) return
 
@@ -110,14 +110,6 @@ export async function fulfillOrder({
       const order = await Order.findById(orderId).session(session)
       if (!order) throw new Error('Order not found')
 
-      if (order.isPaid) {
-        alreadyPaid = true
-        return
-      }
-
-      if (order.isCancelled)
-        throw new FulfillmentClosedError('Order is cancelled')
-
       if (order.paymentMethod !== provider)
         throw new Error('Payment method does not match this order')
 
@@ -127,6 +119,21 @@ export async function fulfillOrder({
 
       if (Math.round(amountPaid * 100) !== Math.round(order.totalPrice * 100))
         throw new Error('Paid amount does not match this order total')
+
+      if (!paymentId?.trim()) throw new Error('Payment reference is required')
+      if (order.isPaid) {
+        if (order.paymentResult?.id !== paymentId)
+          throw new Error('Payment reference does not match the recorded payment')
+        // Recovery records a capture as paid even though fulfillment failed.
+        // A duplicate callback must resume recovery without issuing a receipt.
+        if (order.recoveryRefundKey)
+          throw new FulfillmentClosedError('Payment is already in recovery')
+        alreadyPaid = true
+        return
+      }
+
+      if (order.isCancelled)
+        throw new FulfillmentClosedError('Order is cancelled')
 
       const reservation = await StockReservation.findOne({
         orderId: String(order._id),
@@ -164,7 +171,7 @@ export async function fulfillOrder({
                   'variants.$.countInStock': -item.quantity,
                 },
               },
-              { new: true, session }
+              { returnDocument: 'after', session }
             )
           : await Product.findOneAndUpdate(
               {
@@ -177,7 +184,7 @@ export async function fulfillOrder({
                   numSales: item.quantity,
                 },
               },
-              { new: true, session }
+              { returnDocument: 'after', session }
             )
 
         if (!product)

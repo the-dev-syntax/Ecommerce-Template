@@ -14,7 +14,7 @@ test('refund status: a full refunded amount is terminal', () => {
   )
   assert.equal(
     isFullyRefunded({ status: 'paid', totalPrice: 100, refundedAmount: 99.99 }),
-    true
+    false
   )
 })
 

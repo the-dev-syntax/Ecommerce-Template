@@ -54,6 +54,11 @@ test('getSiteUrl: uses the fallback when no env is configured', () => {
   )
 })
 
+test('getSiteUrl repairs the production www typo and returns only the origin', () => {
+  process.env.NEXT_PUBLIC_SITE_URL = 'https://www..hdhderma.com/path?test=1'
+  assert.equal(getSiteUrl(), 'https://www.hdhderma.com')
+})
+
 test('getSiteUrl: last resort is localhost', () => {
   assert.equal(getSiteUrl(), 'http://localhost:3000')
 })

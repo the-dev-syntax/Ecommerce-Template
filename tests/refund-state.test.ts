@@ -40,3 +40,16 @@ test('refund state: a missing or short gateway refund is not complete', () => {
     false
   )
 })
+
+test('a gateway refund short by one halala is incomplete', () => {
+  for (const requested of [0.01, 100]) {
+    assert.equal(
+      gatewayRefundCoversRequest({
+        gatewayRefunded: requested - 0.01,
+        recordedRefunded: 0,
+        requested,
+      }),
+      false
+    )
+  }
+})

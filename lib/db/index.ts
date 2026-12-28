@@ -17,8 +17,10 @@ export const connectToDatabase = async (
   if (!MONGODB_URI) throw new Error('MONGODB_URI is missing')
   assertMongoDatabaseName(MONGODB_URI)
 
-  cached.promise = cached.promise || mongoose.connect(MONGODB_URI)
-
+  cached.promise ??= mongoose.connect(MONGODB_URI).catch((error) => {
+    cached.promise = null
+    throw error
+  })
   cached.conn = await cached.promise
 
   return cached.conn

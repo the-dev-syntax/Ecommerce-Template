@@ -42,7 +42,10 @@ export function isFullyRefunded(order: {
 }): boolean {
   if (order.status === 'refunded') return true
   const total = order.totalPrice ?? 0
-  return total > 0 && (order.refundedAmount ?? 0) >= total - 0.01
+  return (
+    total > 0 &&
+    Math.round((order.refundedAmount ?? 0) * 100) >= Math.round(total * 100)
+  )
 }
 
 export function statusHistoryEntry(

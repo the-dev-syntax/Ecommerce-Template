@@ -173,3 +173,7 @@ test('order statuses expose refund_pending and manual_review', () => {
     'manual_review'
   )
 })
+
+test('one halala remaining still requires recovery', () => {
+  assert.equal(canClaimRecovery({ totalPrice: 100, refundedAmount: 99.99 }, 'key'), true)
+})
