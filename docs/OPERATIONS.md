@@ -2,7 +2,13 @@
 
 ## Scheduled jobs (`vercel.json`)
 
-| Route | Schedule | Purpose |
+> **Temporary Hobby-plan testing mode:** `vercel.json` has `"crons": []`
+> because Vercel Hobby rejects multiple/sub-daily cron schedules at
+> deployment time. Restore the schedules below (Pro plan or an external
+> scheduler) before opening production traffic. The cron routes still work
+> when called manually with `CRON_SECRET`.
+
+| Route | Schedule to restore | Purpose |
 |---|---|---|
 | `/api/cron/stock-reservations` | every 10 min | Release expired stock holds and cancel abandoned pending orders |
 | `/api/cron/payment-recovery` | every 10 min | Retry pending provider refunds + reconcile captured PayPal orders |

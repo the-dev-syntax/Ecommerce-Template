@@ -143,6 +143,11 @@ Operational references:
   `resolveSeoDescription` (admin-customised descriptions still win), the
   production About Us page includes both intro paragraphs, and the copy kit is
   documented in `README-production.md`.
+- **Hobby-plan test deployments**: `vercel.json` currently has `"crons": []`
+  because Vercel Hobby rejects the production sub-daily cron schedules at
+  deploy time. Restore the three schedules documented in `docs/OPERATIONS.md`
+  (Pro plan or external scheduler) before public launch; the cron routes can
+  still be triggered manually with `CRON_SECRET`.
 - **Database safety**: `lib/db/index.ts`, `scripts/sync-production-catalogue.ts`
   and `scripts/check-production-env.ts` now require `MONGODB_URI` to include an
   explicit database name (`lib/mongo-uri.ts`) so a URI without a path cannot
