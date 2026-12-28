@@ -118,7 +118,7 @@ These are present and covered by automated tests or code review. They still need
 
 ### 1.6 Cron and background jobs
 
-- [ ] **PR-14 — Schedule every cron.** The schedules were added to `vercel.json`, then temporarily emptied (`"crons": []`) because Vercel Hobby rejects sub-daily/multiple cron jobs at deploy time. Before public launch, restore the `crons` array (Pro plan) or configure an external scheduler (e.g. QStash) for:
+- [ ] **PR-14 — Schedule every cron.** The schedules were added to `vercel.json`, then the file was temporarily removed because Vercel Hobby rejects sub-daily/multiple cron jobs at deploy time. Before public launch, restore `vercel.json` with the `crons` array (Pro plan) or configure an external scheduler (e.g. QStash) for:
   - `/api/cron/stock-reservations` (releases expired stock holds; run every 5–15 min).
   - `/api/cron/payment-recovery` (retries provider refunds; run every 5–15 min).
   - `/api/cron/zatca` (retries ZATCA submissions; run every 15 min).

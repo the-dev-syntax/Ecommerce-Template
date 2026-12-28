@@ -2,11 +2,11 @@
 
 ## Scheduled jobs (`vercel.json`)
 
-> **Temporary Hobby-plan testing mode:** `vercel.json` has `"crons": []`
+> **Temporary Hobby-plan testing mode:** `vercel.json` has been removed
 > because Vercel Hobby rejects multiple/sub-daily cron schedules at
-> deployment time. Restore the schedules below (Pro plan or an external
-> scheduler) before opening production traffic. The cron routes still work
-> when called manually with `CRON_SECRET`.
+> deployment time. Recreate `vercel.json` with the schedules below (Pro plan
+> or an external scheduler) before opening production traffic. The cron
+> routes still work when called manually with `CRON_SECRET`.
 
 | Route | Schedule to restore | Purpose |
 |---|---|---|
