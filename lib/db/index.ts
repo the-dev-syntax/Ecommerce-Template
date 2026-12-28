@@ -1,5 +1,7 @@
 import mongoose from 'mongoose'
 
+import { assertMongoDatabaseName } from '@/lib/mongo-uri'
+
 const globalForMongoose = global as unknown as {
   mongoose?: { conn: unknown; promise: Promise<unknown> | null }
 }
@@ -13,6 +15,7 @@ export const connectToDatabase = async (
   if (cached.conn) return cached.conn
 
   if (!MONGODB_URI) throw new Error('MONGODB_URI is missing')
+  assertMongoDatabaseName(MONGODB_URI)
 
   cached.promise = cached.promise || mongoose.connect(MONGODB_URI)
 

@@ -13,7 +13,7 @@ it automatically when `CRON_SECRET` is configured) and return 401/503 without
 it. Trigger manually with:
 
 ```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://www.essentialvital.com/api/cron/payment-recovery
+curl -H "Authorization: Bearer $CRON_SECRET" https://www.hdhderma.com/api/cron/payment-recovery
 ```
 
 ## Health and monitoring

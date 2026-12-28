@@ -5,6 +5,7 @@ import mongoose from 'mongoose'
 import productionData, {
   validateProductionData,
 } from '../lib/real-production-data'
+import { assertMongoDatabaseName } from '../lib/mongo-uri'
 import { normalizeProductVariants } from '../lib/product-variants'
 import Product from '../lib/db/models/product.model'
 
@@ -30,6 +31,7 @@ async function main() {
 
   const uri = process.env.MONGODB_URI
   if (!uri) throw new Error('MONGODB_URI is missing')
+  assertMongoDatabaseName(uri)
 
   const dryRun =
     process.argv.includes('--dry-run') || process.env.DRY_RUN === '1'

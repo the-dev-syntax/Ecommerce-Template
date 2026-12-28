@@ -3,6 +3,8 @@ import { cwd } from 'process'
 
 import type { EGSState, EGSUnitInfo } from 'zatca-sdk'
 
+import { getMongoDatabaseName } from '../lib/mongo-uri'
+
 loadEnvConfig(cwd())
 
 const failures: string[] = []
@@ -95,6 +97,18 @@ async function checkZatcaState() {
 
 async function main() {
   requireValue('MONGODB_URI')
+  if (process.env.MONGODB_URI && !getMongoDatabaseName(process.env.MONGODB_URI)) {
+    failures.push(
+      'MONGODB_URI must include the database name in the path (for example .../pharmacyproduction?appName=Cluster0); without it MongoDB defaults to the "test" database'
+    )
+  }
+  requireValue('NEXT_PUBLIC_SITE_URL')
+  if (
+    process.env.NEXT_PUBLIC_SITE_URL &&
+    !/^https:\/\//.test(process.env.NEXT_PUBLIC_SITE_URL)
+  ) {
+    failures.push('NEXT_PUBLIC_SITE_URL must use https://')
+  }
   requireValue('AUTH_SECRET')
   requireValue('MOYASAR_SECRET_KEY')
   requireValue('MOYASAR_WEBHOOK_SECRET')

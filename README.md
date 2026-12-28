@@ -1,8 +1,9 @@
-﻿# Essential Vital Storefront
+﻿# Naqaa Elseha Pharmacy Storefront
 
-Production storefront for **Essential Vital** — a Saudi-focused health and
-wellness store (SAR base currency, 15% VAT, ZATCA Phase 1/2 invoicing, Mada /
-Apple Pay / STC Pay via Moyasar, optional Stripe and PayPal).
+Production storefront for **Naqaa Elseha Pharmacy** (HDH Derma) — a
+Saudi-focused skincare and pharmacy store (SAR base currency, 15% VAT, ZATCA
+Phase 1/2 invoicing, Mada / Apple Pay / STC Pay via Moyasar; Stripe/PayPal are
+disabled, COD starts hidden and can be enabled later).
 
 Built with Next.js 15 App Router, React 19, next-intl (en-US, ar, fr), Tailwind
 CSS, MongoDB/Mongoose and Auth.js v5.
