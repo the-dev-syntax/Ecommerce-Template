@@ -1,5 +1,4 @@
 import { getAllCategories } from '@/lib/actions/product.actions'
-import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import Menu from './menu'
 import Sidebar from './sidebar'
@@ -8,11 +7,11 @@ import Search from './search'
 import { auth } from '@/auth'
 import HeaderMenuLinks from './menu-links'
 import { Suspense } from 'react'
-
+import BrandLogo from '@/components/shared/brand-logo'
 
 export default async function Header() {
   const session = await auth()
-  const { site, brand, features, navigation } = await getSetting()
+  const { site, features, navigation } = await getSetting()
   const categories = await getAllCategories()
 
   const visibleMenus = navigation.header.filter((menu) => {
@@ -21,7 +20,6 @@ export default async function Header() {
     }
     return true
   })
-  const logoSrc = brand.logoDark || site.logo
 
   return (
     <header className='bg-primary text-primary-foreground'>
@@ -32,11 +30,9 @@ export default async function Header() {
               href='/'
               className='flex items-center header-button font-bold text-2xl m-1'
             >
-              <Image
-                src={logoSrc}
-                width={40}
-                height={40}
-                alt={`${site.name} logo`}
+              <BrandLogo
+                label={`${site.name} logo`}
+                className='h-9 w-auto sm:h-10'
               />
               {site.name}
             </Link>

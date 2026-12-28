@@ -9,7 +9,7 @@ import type {
 import bcrypt from "bcryptjs";
 import { i18n } from "@/i18n-config";
 import { businessStartingInfo as info } from "./business-starting-info";
-import { businessSeedUsers } from "./business-seed-users";
+import { getBusinessSeedUsers } from "./business-seed-users";
 import { normalizeSaudiPhone } from "./phone";
 import { isProductExpired, normalizeExpiryDate } from "./product-expiry";
 
@@ -1569,7 +1569,7 @@ const settings: ISettingInput[] = [
   {
     market: 'SA',
     brand: {
-      logoDark: info.branding.logo,
+      logoDark: info.branding.logoOnDark,
       favicon: info.branding.favicon,
       emailLogo: info.branding.logo,
       primaryColor: info.branding.primaryColor,
@@ -1754,7 +1754,7 @@ type ProductionUserInput = IUserInput & {
 
 const verifiedAt = new Date('2026-01-01T00:00:00.000Z')
 
-const users: ProductionUserInput[] = businessSeedUsers.map((user) => {
+const users: ProductionUserInput[] = getBusinessSeedUsers().map((user) => {
   const password = /^\$2[aby]\$/.test(user.password)
     ? user.password
     : bcrypt.hashSync(user.password, 12)
@@ -2045,8 +2045,12 @@ function collectPlaceholders(
   }
 }
 
-export function validateProductionData(data: Data = productionData): string[] {
+export function validateProductionData(
+  data: Data = productionData,
+  options: { requireUsers?: boolean } = {}
+): string[] {
   const problems: string[] = []
+  const requireUsers = options.requireUsers !== false
 
   collectPlaceholders(data, 'productionData', problems)
 
@@ -2086,21 +2090,23 @@ export function validateProductionData(data: Data = productionData): string[] {
       problems.push('settings.carousels needs at least one slide')
   }
 
-  if (!data.users.some((user) => user.role === 'admin'))
-    problems.push('users needs at least one admin account')
+  if (requireUsers) {
+    if (!data.users.some((user) => user.role === 'admin'))
+      problems.push('users needs at least one admin account')
 
-  const seenEmails = new Set<string>()
-  for (const [index, user] of data.users.entries()) {
-    const label = `users[${index}]`
-    const email = user.email.trim().toLowerCase()
-    if (seenEmails.has(email)) problems.push(`${label}.email is duplicated`)
-    seenEmails.add(email)
-    if (!BCRYPT_PATTERN.test(user.password))
-      problems.push(`${label}.password must be a bcrypt hash`)
-    if (user.role === 'admin' && !user.emailVerified)
-      problems.push(`${label}.emailVerified must be set for an admin`)
-    if (!normalizeSaudiPhone(user.address.phone))
-      problems.push(`${label}.address.phone must be a Saudi mobile number`)
+    const seenEmails = new Set<string>()
+    for (const [index, user] of data.users.entries()) {
+      const label = `users[${index}]`
+      const email = user.email.trim().toLowerCase()
+      if (seenEmails.has(email)) problems.push(`${label}.email is duplicated`)
+      seenEmails.add(email)
+      if (!BCRYPT_PATTERN.test(user.password))
+        problems.push(`${label}.password must be a bcrypt hash`)
+      if (user.role === 'admin' && !user.emailVerified)
+        problems.push(`${label}.emailVerified must be set for an admin`)
+      if (!normalizeSaudiPhone(user.address.phone))
+        problems.push(`${label}.address.phone must be a Saudi mobile number`)
+    }
   }
 
   if (data.products.length === 0)

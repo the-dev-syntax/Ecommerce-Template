@@ -1,6 +1,6 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
+import BrandLogo from '@/components/shared/brand-logo'
 import Menu from '@/components/shared/header/menu'
 import { AdminNav } from './admin-nav'
 import { getSetting } from '@/lib/actions/setting.actions'
@@ -27,18 +27,16 @@ export default async function AdminLayout({
     )
   }
 
-  const { site, brand } = await getSetting()
+  const { site } = await getSetting()
   return (
     <>
       <div className='flex flex-col'>
         <div className='bg-primary text-primary-foreground'>
           <div className='flex h-16 items-center px-2'>
             <Link href='/' className=' '>
-              <Image
-                src={brand.logoDark || site.logo}
-                width={48}
-                height={48}
-                alt={`${site.name} logo`}
+              <BrandLogo
+                label={`${site.name} logo`}
+                className='h-10 w-auto'
               />
             </Link>
             <AdminNav className='mx-6 hidden md:flex' />

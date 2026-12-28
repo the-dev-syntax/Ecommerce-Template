@@ -118,8 +118,15 @@ Operational references:
   navigation, features, carousel and payment options) lives in
   `lib/business-starting-info.ts`, which is imported by the defaults, settings
   model, manifest, email sender constants, MFA issuer, error page and
-  production seed. Initial seed accounts stay in `lib/business-seed-users.ts`
-  so password hashes are never bundled into client code. Stripe and PayPal are
+  production seed. Initial seed accounts load from the gitignored
+  `.secrets/seed-users.json` via `lib/business-seed-users.ts`, so password
+  hashes never enter git or client code; delete that file and rotate the
+  passwords after seeding. The HDH wordmark renders through the inline
+  currentColor `components/shared/brand-logo.tsx` on themed surfaces
+  (header, admin bar, footer, auth, checkout) plus fixed `primary`, `accent`,
+  `white` and `dark` SVG variants under `public/images/naqaa/logo/` for
+  emails, SEO and static placements; PWA icons use the white wordmark on the
+  brand primary background. Stripe and PayPal are
   permanently disabled through `commerce.disabledPaymentProviders` and are
   filtered out of checkout and admin options even if their env keys exist;
   Cash On Delivery is off by default (`features.cashOnDelivery`) and stays

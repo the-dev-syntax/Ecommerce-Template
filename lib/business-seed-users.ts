@@ -1,35 +1,65 @@
-/**
- * Initial production seed accounts.
- *
- * Kept separate from `business-starting-info.ts` so password hashes are never
- * bundled into client code that imports storefront personalization.
- *
- * `password` accepts either a bcrypt hash or a plaintext password;
- * `real-production-data.ts` hashes plaintext values before seeding. Keep this
- * file private because it contains the initial account credentials.
- */
-export const businessSeedUsers = [
-  {
-    name: 'admin',
-    email: 'almohamady7200@gmail.com',
-    password: '$2b$12$JxW2121LKB1hKmNjwmGavukx/IzVL2fUgHLygpEHx0TsLCK/99kqK',
-    role: 'admin',
-    phone: '+966541938377',
-  },
-  {
-    name: 'HDHcontact',
-    email: 'contact@hdhderma.com',
-    password: '$2b$12$R5JY.IE0S1xWtlMBBr4/j.Qq6kW2o0q3g6fAyenQTnmXgIeKQRHFK',
-    role: 'user',
-    phone: '+966555555555',
-  },
-  {
-    name: 'pharmacy',
-    email: 'niqa.pharmacy2017@gmail.com',
-    password: '$2b$12$f2lDBOFT0cNhv9Hr6CvyDe2ohTNous/Tz4EJvvZRQgOOT080k6lXS',
-    role: 'user',
-    phone: '+966545082773',
-  },
-] as const
+import fs from 'node:fs'
+import path from 'node:path'
 
-export default businessSeedUsers
+/**
+ * Initial production seed accounts are intentionally not stored in git.
+ *
+ * Put the accounts in `.secrets/seed-users.json` (already gitignored) with
+ * this shape:
+ *
+ *   [
+ *     {
+ *       "name": "admin",
+ *       "email": "admin@example.com",
+ *       "password": "$2b$12$...", // bcrypt hash or plaintext
+ *       "role": "admin",
+ *       "phone": "+9665XXXXXXXX"
+ *     }
+ *   ]
+ *
+ * `real-production-data.ts` hashes plaintext passwords before seeding. After
+ * seeding, delete `.secrets/seed-users.json` and never commit it.
+ */
+export type BusinessSeedUser = {
+  name: string
+  email: string
+  password: string
+  role: 'admin' | 'user'
+  phone: string
+}
+
+const SEED_USERS_FILE = path.join(process.cwd(), '.secrets', 'seed-users.json')
+
+export function getBusinessSeedUsers(): BusinessSeedUser[] {
+  if (!fs.existsSync(SEED_USERS_FILE)) return []
+
+  const parsed: unknown = JSON.parse(fs.readFileSync(SEED_USERS_FILE, 'utf8'))
+  if (!Array.isArray(parsed)) {
+    throw new Error('.secrets/seed-users.json must contain an array of users')
+  }
+
+  return parsed.map((entry, index) => {
+    const user = entry as Partial<BusinessSeedUser>
+    if (
+      !user ||
+      typeof user.name !== 'string' ||
+      typeof user.email !== 'string' ||
+      typeof user.password !== 'string' ||
+      typeof user.phone !== 'string' ||
+      (user.role !== 'admin' && user.role !== 'user')
+    ) {
+      throw new Error(
+        `.secrets/seed-users.json entry ${index} is invalid; expected name, email, password, role (admin|user) and phone`
+      )
+    }
+    return {
+      name: user.name,
+      email: user.email,
+      password: user.password,
+      role: user.role,
+      phone: user.phone,
+    }
+  })
+}
+
+export default getBusinessSeedUsers

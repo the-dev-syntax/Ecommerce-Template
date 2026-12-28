@@ -4,8 +4,9 @@
  * options, homepage carousel and branding.
  *
  * Import this module wherever storefront personalization is used. It is
- * client-safe; initial seed account credentials live in
- * `business-seed-users.ts` so password hashes never enter a client bundle.
+ * client-safe; initial seed account credentials live outside git in
+ * `.secrets/seed-users.json` (loaded by `business-seed-users.ts`) so password
+ * hashes never enter the repository or a client bundle.
  */
 export const businessStartingInfo = {
   identity: {
@@ -34,7 +35,10 @@ export const businessStartingInfo = {
     country: 'SA',
   },
   branding: {
-    logo: '/images/naqaa/logo/hdh-logo-blue-no-background.svg',
+    // Colored wordmark for light backgrounds, emails and SEO assets.
+    logo: '/images/naqaa/logo/hdh-logo-primary.svg',
+    // White wordmark for primary/dark surfaces (header, admin bar, dark footer).
+    logoOnDark: '/images/naqaa/logo/hdh-logo-white.svg',
     favicon: '/favicon.ico',
     primaryColor: '#0ea5e9',
     accentColor: '#159105',

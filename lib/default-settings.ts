@@ -6,7 +6,7 @@ export const defaultSettings: ISettingInput[] = [
       {
       market: 'SA',
       brand: {
-        logoDark: info.branding.logo,
+        logoDark: info.branding.logoOnDark,
         favicon: info.branding.favicon,
         emailLogo: info.branding.logo,
         primaryColor: info.branding.primaryColor,

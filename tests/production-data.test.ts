@@ -53,7 +53,9 @@ function readyData() {
 }
 
 test('production data: the shipped production data is complete', () => {
-  const problems = validateProductionData(productionData)
+  const problems = validateProductionData(productionData, {
+    requireUsers: productionData.users.length > 0,
+  })
   assert.deepEqual(problems, [])
 })
 
@@ -90,26 +92,34 @@ test('production data: business customization is applied to settings and users',
   assert.equal(setting.site.phone, '+966545082773')
   assert.equal(setting.seller.legalNameEn, 'Naqaa Elseha Pharmacy')
   assert.equal(setting.seller.street, 'Prince Bandar ibn Abdulaziz Road')
-  assert.equal(setting.brand.logoDark, '/images/naqaa/logo/hdh-logo-blue-no-background.svg')
+  assert.equal(
+    setting.brand.logoDark,
+    '/images/naqaa/logo/hdh-logo-white.svg'
+  )
+  assert.equal(setting.site.logo, '/images/naqaa/logo/hdh-logo-primary.svg')
+  assert.equal(setting.brand.emailLogo, '/images/naqaa/logo/hdh-logo-primary.svg')
   assert.equal(setting.brand.socialLinks.length, 3)
   assert.equal(setting.features.cashOnDelivery, false)
   assert.deepEqual(setting.availablePaymentMethods, [{ name: 'Moyasar' }])
   assert.equal(setting.carousels.length, 3)
 
-  assert.equal(productionData.users.length, 3)
-  const admins = productionData.users.filter((user) => user.role === 'admin')
-  const customers = productionData.users.filter((user) => user.role === 'user')
-  assert.equal(admins.length, 1)
-  assert.equal(admins[0].email, 'almohamady7200@gmail.com')
-  assert.equal(customers.length, 2)
-  for (const user of productionData.users) {
-    const verified = user as typeof user & {
-      phoneVerified?: boolean
-      verifiedPhones?: { phone: string }[]
+  if (productionData.users.length > 0) {
+    const admins = productionData.users.filter((user) => user.role === 'admin')
+    const customers = productionData.users.filter(
+      (user) => user.role === 'user'
+    )
+    assert.equal(admins.length, 1)
+    assert.ok(admins[0].email.includes('@'))
+    assert.equal(customers.length, productionData.users.length - 1)
+    for (const user of productionData.users) {
+      const verified = user as typeof user & {
+        phoneVerified?: boolean
+        verifiedPhones?: { phone: string }[]
+      }
+      assert.ok(user.emailVerified)
+      assert.equal(verified.phoneVerified, true)
+      assert.equal(verified.verifiedPhones?.[0]?.phone, user.address.phone)
     }
-    assert.ok(user.emailVerified)
-    assert.equal(verified.phoneVerified, true)
-    assert.equal(verified.verifiedPhones?.[0]?.phone, user.address.phone)
   }
   const pages = productionData.webPages.map((page) => page.content).join('\n')
   assert.ok(!pages.includes('Essential Vital'))

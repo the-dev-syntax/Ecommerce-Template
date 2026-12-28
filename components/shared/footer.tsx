@@ -1,8 +1,8 @@
 'use client'
 
 import { ChevronUp } from 'lucide-react'
-import Image from 'next/image'
 
+import BrandLogo from '@/components/shared/brand-logo'
 import { Button } from '@/components/ui/button'
 import useSettingStore from '@/hooks/use-setting-store'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select'
@@ -12,7 +12,6 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Link, usePathname, useRouter } from '@/i18n/routing'
 import { useSearchParams } from 'next/navigation'
 import { i18n } from '@/i18n-config'
-import { useTheme } from 'next-themes'
 import { setCurrencyOnServer } from '@/lib/actions/setting.actions'
 
 export default function Footer() {
@@ -20,7 +19,6 @@ export default function Footer() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const query = searchParams.toString()
-  const { resolvedTheme } = useTheme()
   const {
     setting: { site, availableCurrencies, currency, brand, navigation },
     setCurrency,
@@ -32,10 +30,6 @@ export default function Footer() {
   // Some footer messages are parameterised (e.g. "Sell products on {name}").
   // Always supply the values they may need so t() never throws.
   const navValues = { name: site.name, siteName: site.name }
-
-  // Keep the logo readable on both the light and dark footer backgrounds.
-  const logoSrc =
-    resolvedTheme === 'dark' ? brand.logoDark || site.logo : site.logo
 
   return (
     <footer className='bg-secondary text-secondary-foreground underline-link'>
@@ -84,16 +78,9 @@ export default function Footer() {
         <div className='border-t border-border'>
           <div className='max-w-7xl mx-auto py-8 px-4 flex flex-col items-center space-y-4'>
             <div className='flex items-center space-x-4 flex-wrap md:flex-nowrap'>
-              <Image
-                src={logoSrc}
-                alt={`${site.name} logo`}
-                width={48}
-                height={48}
-                className='w-14'
-                style={{
-                  maxWidth: '100%',
-                  height: 'auto',
-                }}
+              <BrandLogo
+                label={`${site.name} logo`}
+                className='h-12 w-auto text-foreground'
               />{' '}
               <Select
                 value={locale}

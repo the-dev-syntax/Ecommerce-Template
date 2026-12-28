@@ -142,7 +142,7 @@ export default async function AppLayout({
   const siteUrl = getSiteUrl(setting.site.url)
   const logoUrl = absoluteSiteUrl(
     siteUrl,
-    setting.brand.logoDark || setting.site.logo
+    setting.site.logo || setting.brand.logoDark
   )
   const structuredData = [
     {

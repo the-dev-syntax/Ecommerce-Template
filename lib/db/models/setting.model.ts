@@ -18,7 +18,7 @@ const settingSchema = new Schema<ISetting>(
       default: 'SA',
     },
     brand: {
-      logoDark: { type: String, default: info.branding.logo },
+      logoDark: { type: String, default: info.branding.logoOnDark },
       favicon: { type: String, default: info.branding.favicon },
       emailLogo: { type: String, default: info.branding.logo },
       primaryColor: { type: String, default: info.branding.primaryColor },

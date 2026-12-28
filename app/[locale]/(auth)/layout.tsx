@@ -1,5 +1,5 @@
 import { getSetting } from '@/lib/actions/setting.actions'
-import Image from 'next/image'
+import BrandLogo from '@/components/shared/brand-logo'
 import { Link } from '@/i18n/routing'
 import React from 'react'
 import { getTranslations } from 'next-intl/server'
@@ -16,16 +16,9 @@ export default async function AuthLayout({
     <div className='flex flex-col items-center min-h-screen highlight-link  '>
       <header className='mt-8'>
         <Link href='/'>
-          <Image
-            src={site.logo}
-            alt='logo'
-            width={64}
-            height={64}
-            priority
-            style={{
-              maxWidth: '100%',
-              height: 'auto',
-            }}
+          <BrandLogo
+            label={`${site.name} logo`}
+            className='h-16 w-auto text-primary'
           />
         </Link>
       </header>

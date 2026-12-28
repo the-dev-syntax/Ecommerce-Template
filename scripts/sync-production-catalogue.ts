@@ -19,7 +19,9 @@ loadEnvConfig(cwd())
  *   npm run sync:production-catalogue -- --dry-run
  */
 async function main() {
-  const problems = validateProductionData(productionData)
+  const problems = validateProductionData(productionData, {
+    requireUsers: false,
+  })
   if (problems.length > 0) {
     throw new Error(
       `Production catalogue is not ready:\n- ${problems.join('\n- ')}`
