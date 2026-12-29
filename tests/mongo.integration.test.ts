@@ -712,4 +712,206 @@ test('isolated MongoDB replica set', { skip: !uri }, async (t) => {
       assert.equal(calls.mock.callCount(), 0)
     }
   )
+  const accountId = new mongoose.Types.ObjectId()
+  const sent: { email: string; token: string }[] = []
+  const noop = async () => {}
+  stub('../auth', {
+    auth: async () => ({ user: { id: String(accountId), name: 'Buyer' } }),
+  })
+  stub('../lib/actions/setting.actions', {
+    getSetting: async () => ({ common: { pageSize: 10 }, features: { browsingHistory: true } }),
+  })
+  stub('../lib/utils-serverOnly', { revalidateAllLocales: noop })
+  stub('../lib/audit', {})
+  stub('../lib/rate-limit', {
+    limitCatalogReadsByIP: noop,
+    limitAuthActionsByIP: noop,
+    checkAndSetEmailRateLimit: noop,
+    incrementIPEmailTokenAttempt: noop,
+    resetIPAttempt: noop,
+    limitPasswordResetConfirm: noop,
+  })
+  stub('../emails', {
+    sendVerificationEmail: async (message: (typeof sent)[number]) => {
+      sent.push(message)
+    },
+  })
+  const account = await import('../lib/actions/user.actions')
+  const bcrypt = await import('bcryptjs')
+  const currentPassword = 'Local-Only-123!'
+  await User.collection.insertOne({
+    _id: accountId,
+    name: 'Buyer',
+    email: 'before@example.com',
+    emailVerified: new Date(),
+    password: await bcrypt.hash(currentPassword, 4),
+    passwordResetToken: 'previous',
+    passwordResetExpires: new Date(Date.now() + 3600000),
+  })
+  await t.test(
+    'first email change message works in the six-digit verification form',
+    async () => {
+      const email = 'updated@example.com'
+      const started = await account.updateUserEmail({ email, currentPassword })
+      assert.ok(started.success, started.message)
+      assert.equal(sent[0].email, email)
+      assert.equal(sent[0].token.length, 6)
+      assert.equal(
+        (await User.findById(accountId).orFail()).email,
+        'before@example.com'
+      )
+      assert.equal((await account.verifyEmailOtp(sent[0].token)).success, true)
+      const saved = await User.findById(accountId)
+        .select('+passwordResetToken +pendingEmail')
+        .orFail()
+      assert.equal(saved.email, email)
+      assert.ok(!saved.pendingEmail && !saved.passwordResetToken)
+    }
+  )
+  await t.test(
+    'expired email changes cannot be revived by resending a code',
+    async () => {
+      const count = sent.length
+      await User.updateOne(
+        { _id: String(accountId) },
+        {
+          $set: {
+            pendingEmail: 'expired@example.com',
+            pendingEmailExpires: new Date(0),
+          },
+        }
+      )
+      await account.sendVerifyEmailAgain()
+      assert.equal(sent.length, count)
+    }
+  )
+  await t.test(
+    'password reset closes pending email changes and consumes the reset link',
+    async () => {
+      const { generateVerificationToken } = await import('../lib/utils')
+      const { token, hashedToken } = generateVerificationToken()
+      await User.updateOne(
+        { _id: String(accountId) },
+        {
+          $set: {
+            pendingEmail: 'stale@example.com',
+            pendingEmailToken: 'stale',
+            pendingEmailExpires: new Date(Date.now() + 60000),
+            passwordResetToken: hashedToken,
+            passwordResetExpires: new Date(Date.now() + 60000),
+          },
+        }
+      )
+      const newPassword = 'Test-local-234!'
+      const input = { token, newPassword, confirmPassword: newPassword }
+      assert.equal((await account.resetPassword(input)).success, true)
+      const saved = await User.findById(accountId)
+        .select(
+          '+pendingEmail +pendingEmailToken +pendingEmailExpires +passwordResetToken'
+        )
+        .orFail()
+      assert.ok(
+        !saved.pendingEmail &&
+          !saved.pendingEmailToken &&
+          !saved.pendingEmailExpires &&
+          !saved.passwordResetToken
+      )
+      assert.equal((await account.resetPassword(input)).success, false)
+    }
+  )
+  await t.test(
+    'public catalogue hides expired and unpublished products but keeps undated stock',
+    async () => {
+      const catalogue = await import('../lib/actions/product.actions')
+      await Product.create({
+        ...product('past-date'),
+        category: 'Expired',
+        tags: ['expired-only', 'sample'],
+        expiryDate: new Date(0),
+      })
+      await Product.create({
+        ...product('hidden-stock'),
+        tags: ['sample'],
+        isPublished: false,
+      })
+      await Product.create({
+        ...product('undated-stock'),
+        tags: ['sample'],
+        expiryDate: null,
+      })
+      await Product.create({
+        ...product('future-stock'),
+        tags: ['sample'],
+        expiryDate: new Date(Date.now() + 60000),
+      })
+      assert.equal(
+        Boolean(await catalogue.getProductBySlug('past-date')),
+        false
+      )
+      const rows = await catalogue.getProductsByTag({ tag: 'sample' })
+      assert.deepEqual(rows.map((p) => p.slug).sort(), [
+        'future-stock',
+        'undated-stock',
+      ])
+      assert.ok(!(await catalogue.getAllCategories()).includes('Expired'))
+      assert.ok(!(await catalogue.getAllTags()).includes('Expired Only'))
+    }
+  )
+  await t.test(
+    'browsing history preserves the default option and filters expired items',
+    async () => {
+      const { GET } = await import('../app/api/products/browsing-history/route')
+      const { NextRequest } = await import('next/server')
+      const ids = await Product.find({
+        slug: { $in: ['past-date', 'undated-stock'] },
+      }).distinct('_id')
+      const response = await GET(
+        new NextRequest('http://localhost/history?ids=' + ids.join(','))
+      )
+      const rows = await response.json()
+      assert.equal(rows.length, 1)
+      assert.equal(rows[0].slug, 'undated-stock')
+      assert.equal(rows[0].variants[0].isDefault, true)
+      assert.equal(rows[0].variants[0].sku, undefined)
+    }
+  )
+
+  await t.test('search filters, counts and sorts by the variant shown on the card', async () => {
+    const { getAllProducts } = await import('../lib/actions/product.actions')
+    const { storefrontVariant } = await import('../lib/product-variants')
+    for (const [slug, price, stock] of [['fallback', 30, 0], ['preferred', 50, 1], ['sold-out', 40, 0]] as const) {
+      const p = product(slug)
+      const v = p.variants![0]
+      await Product.create({
+        ...p, price, category: 'Price test',
+        variants: [
+          { ...v, price, countInStock: stock },
+          { ...v, isDefault: false, id: slug + '-alt', sku: slug + '-alt', price: 65,
+            countInStock: slug === 'sold-out' ? 0 : 1 },
+        ],
+      })
+    }
+    const query = { query: 'all', category: 'Price test', tag: 'all', page: 1 }
+    const cheap = await getAllProducts({ ...query, price: '0-50', limit: 1 })
+    assert.equal(cheap.totalProducts, 2)
+    assert.equal(cheap.totalPages, 2)
+    const sorted = await getAllProducts({ ...query, sort: 'price-low-to-high' })
+    assert.deepEqual(sorted.products.map(p => storefrontVariant(p.variants)?.price), [40, 50, 65])
+    const expensive = await getAllProducts({ ...query, sort: 'price-high-to-low', limit: 1 })
+    assert.equal(expensive.products[0].slug, 'fallback')
+    const exact = await getAllProducts({ ...query, price: '65-65' })
+    assert.deepEqual(exact.products.map(p => p.slug), ['fallback'])
+  })
+
+  await t.test('homepage links only to visible products and uses catalog images', async () => {
+    const { getHomeCatalog } = await import('../lib/home-catalog')
+    await Product.create({ ...product('home-active'), category: 'Aardvark' })
+    await Product.create({ ...product('home-hidden'), isPublished: false })
+    const urls = ['/product/home-active', '/product/missing', '/fr/product/home-hidden', '/product/past-date', '/search']
+    const { slides, categories } = await getHomeCatalog(
+      urls.map(url => ({ url, title: 'Shop', image: '/banner.jpg', buttonCaption: 'Shop' }))
+    )
+    assert.deepEqual(slides.map(s => s.url), [urls[0], '/search'])
+    assert.deepEqual(categories[0], { name: 'Aardvark', image: '/images/test.png' })
+  })
 })

@@ -12,12 +12,16 @@ export default async function SelectVariant({
 }) {
   const t = await getTranslations()
   const variants = product.variants ?? []
-  if (variants.length === 0) return null
+  if (
+    variants.length === 0 ||
+    (variants.length === 1 && !variants[0].size && !variants[0].color)
+  )
+    return null
 
   return (
-    <div className='space-y-2'>
+    <div className="space-y-2">
       <div>{t('Variant')}:</div>
-      <div className='flex flex-wrap gap-2'>
+      <div className="flex flex-wrap gap-2">
         {variants.map((variant) => {
           const label =
             [variant.size, variant.color].filter(Boolean).join(' / ') ||
@@ -25,23 +29,24 @@ export default async function SelectVariant({
           return (
             <Button
               asChild
-              variant='outline'
+              variant="outline"
               className={
                 selectedVariantId === variant.id
-                  ? 'border-2 border-primary'
-                  : 'border-2'
+                  ? 'h-auto max-w-full whitespace-normal break-all border-2 border-primary'
+                  : 'h-auto max-w-full whitespace-normal break-all border-2'
               }
               key={variant.id}
             >
               <Link
+                aria-current={
+                  selectedVariantId === variant.id ? 'true' : undefined
+                }
                 replace
                 scroll={false}
                 href={`?variant=${encodeURIComponent(variant.id)}`}
               >
                 {label}
-                {variant.countInStock === 0
-                  ? ` (${t('Out of Stock')})`
-                  : ''}
+                {variant.countInStock === 0 ? ` (${t('Out of Stock')})` : ''}
               </Link>
             </Button>
           )

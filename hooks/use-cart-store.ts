@@ -37,14 +37,33 @@ function sameLine(a: OrderItem, b: OrderItem) {
 // prices. Serialize the mutations: each task reads `get()` when it actually
 // runs, after the previous one has settled.
 let mutationQueue: Promise<unknown> = Promise.resolve()
+let generation = 0
 
-function enqueue<T>(task: () => Promise<T>): Promise<T> {
-  const run = mutationQueue.then(task, task)
-  mutationQueue = run.then(
-    () => undefined,
-    () => undefined
-  )
+function invalidateCart() {
+  generation++
+  mutationQueue = Promise.resolve()
+}
+
+type CartWrite = (change: { cart: Cart }) => void
+function enqueue<T = void>(
+  set: CartWrite,
+  task: (commit: CartWrite) => Promise<T>,
+  onReset: () => T
+) {
+  const current = generation
+  const run = mutationQueue.then(async () => {
+    if (current !== generation) return onReset()
+    const result = await task(change => {
+      if (current === generation) set(change)
+    })
+    return current === generation ? result : onReset()
+  })
+  mutationQueue = run.catch(() => undefined)
   return run
+}
+
+function updateCart(set: CartWrite, task: (commit: CartWrite) => Promise<void>) {
+  return enqueue(set, task, () => undefined)
 }
 
 interface CartState {
@@ -70,7 +89,7 @@ const useCartStore = create(
       ownerId: undefined,
 
       addItem: (item: OrderItem, quantity: number) =>
-        enqueue(async () => {
+        enqueue(set, async (commit) => {
           const { items, shippingAddress, deliveryDateIndex } = get().cart
 
           const existItem = items.find((x) => sameLine(x, item))
@@ -93,7 +112,7 @@ const useCartStore = create(
               )
             : [...items, { ...item, quantity }]
 
-          set({
+          commit({
             cart: {
               ...get().cart,
               ...(await calcDeliveryDateAndPrice({
@@ -109,16 +128,16 @@ const useCartStore = create(
             throw new Error('Item not found in cart')
           }
           return foundItem.clientId
-        }),
+        }, () => { throw new Error('Cart was reset. Please try again.') }),
       updateItem: (item: OrderItem, quantity: number) =>
-        enqueue(async () => {
+        updateCart(set, async (commit) => {
           const { items, shippingAddress, deliveryDateIndex } = get().cart
           const exist = items.find((x) => sameLine(x, item))
           if (!exist) return
           const updatedCartItems = items.map((x) =>
             sameLine(x, item) ? { ...exist, quantity: quantity } : x
           )
-          set({
+          commit({
             cart: {
               ...get().cart,
               ...(await calcDeliveryDateAndPrice({
@@ -131,10 +150,10 @@ const useCartStore = create(
           })
         }),
       removeItem: (item: OrderItem) =>
-        enqueue(async () => {
+        updateCart(set, async (commit) => {
           const { items, shippingAddress, deliveryDateIndex } = get().cart
           const updatedCartItems = items.filter((x) => !sameLine(x, item))
-          set({
+          commit({
             cart: {
               ...get().cart,
               ...(await calcDeliveryDateAndPrice({
@@ -147,7 +166,7 @@ const useCartStore = create(
           })
         }),
       refreshCart: () =>
-        enqueue(async () => {
+        updateCart(set, async (commit) => {
           const { items, shippingAddress, deliveryDateIndex, paymentMethod } =
             get().cart
           if (items.length === 0) return
@@ -162,15 +181,15 @@ const useCartStore = create(
             )
 
             if (pruned.length === 0) {
-              set({ cart: { ...initialState } })
+              commit({ cart: { ...initialState } })
               return
             }
 
             if (pruned.length !== items.length) {
-              set({ cart: { ...get().cart, items: pruned } })
+              commit({ cart: { ...get().cart, items: pruned } })
             }
 
-            set({
+            commit({
               cart: {
                 ...get().cart,
                 ...(await calcDeliveryDateAndPrice({
@@ -199,12 +218,13 @@ const useCartStore = create(
         }
         // A different account, or a signed-in owner disappearing (expired
         // session / sign-out), must not leak the previous cart.
+        invalidateCart()
         set({ cart: { ...initialState }, ownerId })
       },
       setShippingAddress: (shippingAddress: ShippingAddress) =>
-        enqueue(async () => {
+        updateCart(set, async (commit) => {
           const { items, deliveryDateIndex } = get().cart
-          set({
+          commit({
             cart: {
               ...get().cart,
               shippingAddress,
@@ -218,9 +238,9 @@ const useCartStore = create(
           })
         }),
       setPaymentMethod: (paymentMethod: string) =>
-        enqueue(async () => {
+        updateCart(set, async (commit) => {
           const { items, shippingAddress, deliveryDateIndex } = get().cart
-          set({
+          commit({
             cart: {
               ...get().cart,
               paymentMethod,
@@ -234,10 +254,10 @@ const useCartStore = create(
           })
         }),
       setDeliveryDateIndex: (index: number) =>
-        enqueue(async () => {
+        updateCart(set, async (commit) => {
           const { items, shippingAddress } = get().cart
 
-          set({
+          commit({
             cart: {
               ...get().cart,
               ...(await calcDeliveryDateAndPrice({
@@ -250,6 +270,7 @@ const useCartStore = create(
           })
         }),
       clearCart: () => {
+        invalidateCart()
         set({ cart: initialState, ownerId: undefined })
       },
     }),

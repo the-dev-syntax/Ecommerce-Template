@@ -175,7 +175,7 @@ export default function OrderPaymentForm({
             </div>
             <div className='col-span-2'>
               <p>
-                {t('Delivery date')}:
+                {t('Delivery date')}:{' '}
                 {formatDateTime(expectedDeliveryDate).dateOnly}
               </p>
               <ul>

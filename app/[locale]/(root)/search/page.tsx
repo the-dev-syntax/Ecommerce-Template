@@ -89,11 +89,8 @@ export default async function SearchPage(props: {
 }) {
   const searchParams = await props.searchParams
 
-const [t, tCategory, tTags] = await Promise.all([
-  getTranslations(),
-  getTranslations(),
-  getTranslations()
-])
+  const t = await getTranslations()
+  const label = (value: string) => t.has(value) ? t(value) : value
 
   const {
     q = 'all',
@@ -151,8 +148,8 @@ const [t, tCategory, tTags] = await Promise.all([
           {t('results')}
           { havingQueryValue ? ` ${t('for')} `: null }
           { q !== 'all' && q !== '' && '"' + q + '"' }
-          { category !== 'all' && category !== '' && <span className='font-bold ml-2 mr-2'>{t('Category')}: {tCategory(category)}</span> }
-          { tag !== 'all' && tag !== '' && <span className='font-bold ml-2 mr-2'>{t('Tag')}: {tTags(tag)}</span> }
+          { category !== 'all' && category !== '' && <span className='font-bold ml-2 mr-2'>{t('Category')}: {label(category)}</span> }
+          { tag !== 'all' && tag !== '' && <span className='font-bold ml-2 mr-2'>{t('Tag')}: {label(tag)}</span> }
           { price !== 'all' && <span className='font-bold ml-2 mr-2'>{t('Price')}: {price}</span> }
           { rating !== 'all' && <span className='font-bold ml-2 mr-2'>{t('Rating')}: {rating}  {t('& Up')}</span> }
           &nbsp;
@@ -199,7 +196,7 @@ const [t, tCategory, tTags] = await Promise.all([
                       className={`${c === category && 'text-primary'}`}
                       href={getFilterUrl({ category: c, params })}
                     >
-                      {tCategory(c)}
+                      {label(c)}
                     </Link>
                   </li>
                 ))}
@@ -271,7 +268,7 @@ const [t, tCategory, tTags] = await Promise.all([
                       className={`${slugify(tagItem) === tag && 'text-primary'}`}
                       href={getFilterUrl({ tag: tagItem, params })}
                     >
-                      {tTags(tagItem)}
+                      {label(tagItem)}
                     </Link>
                   </li>
                 ))}

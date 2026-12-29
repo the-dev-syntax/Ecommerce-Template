@@ -7,6 +7,7 @@ import { getProductBySlug, getRelatedProductsByCategory } from '@/lib/actions/pr
 import { getSetting } from '@/lib/actions/setting.actions'
 import { generateId, localizedPath, round2 } from '@/lib/utils'
 
+import { storefrontVariant, storefrontImages } from '@/lib/product-variants'
 import SelectVariant from '@/components/shared/product/select-variant'
 import ProductPrice from '@/components/shared/product/product-price'
 import ProductGallery from '@/components/shared/product/product-gallery'
@@ -64,16 +65,8 @@ export default async function ProductDetails(props: {
   const product = await getProductBySlug(slug)
   // Unknown/unpublished slug: render the 404 page instead of throwing a 500.
   if (!product) notFound()
-  const variants = product.variants ?? []
-  const selectedVariant =
-    variants.find((candidate) => candidate.id === variant) ??
-    variants.find(
-      (candidate) =>
-        (!size || candidate.size === size) &&
-        (!color || candidate.color === color)
-    ) ??
-    variants.find((candidate) => candidate.countInStock > 0) ??
-    variants[0]
+  const selectedVariant = storefrontVariant(product.variants, {variant, size, color})
+  const galleryImages = storefrontImages(product.images, selectedVariant?.image)
   const selectedStock = selectedVariant?.countInStock ?? product.countInStock
   const selectedPrice = selectedVariant?.price ?? product.price
   const selectedListPrice = selectedVariant?.listPrice ?? product.listPrice
@@ -107,7 +100,7 @@ export default async function ProductDetails(props: {
     sku: selectedVariant?.sku || undefined,
     category: product.category,
     brand: { '@type': 'Brand', name: product.brand },
-    image: product.images.map((image) => absoluteSiteUrl(getSiteUrl(site.url), image)),
+    image: galleryImages.map((image) => absoluteSiteUrl(getSiteUrl(site.url), image)),
     url: productUrl,
     offers: {
       '@type': 'Offer',
@@ -141,12 +134,12 @@ export default async function ProductDetails(props: {
       <StructuredData data={productJsonLd} />
       <AddToBrowsingHistory id={product._id} category={product.category} />
       <section>
-        <div className='grid grid-cols-1 md:grid-cols-5  '>
-          <div className='col-span-2'>
-            <ProductGallery images={product.images} />
+        <div className='grid grid-cols-1 gap-4 lg:grid-cols-5'>
+          <div className='min-w-0 lg:col-span-2'>
+            <ProductGallery key={selectedVariant?.id} images={galleryImages} name={product.name} />
           </div>
 
-          <div className='flex w-full flex-col gap-2 md:p-5 col-span-2'>
+          <div className='flex w-full flex-col gap-2 lg:p-5 min-w-0 break-words lg:col-span-2'>
             <div className='flex flex-col gap-3'>
               <p className='p-medium-16 rounded-full bg-grey-500/10   text-grey-500'>
                 {t('Brand')}{' '}:{' '}{product.brand} {product.category}
@@ -213,14 +206,14 @@ export default async function ProductDetails(props: {
                     {t('OnlyOrderSoon', { countInStock: selectedStock })}
                   </div>
                 )}
-                {selectedStock !== 0 ? (
+                {selectedStock > 0 ? (
                   <div className='text-green-700 text-xl'>{t('In Stock')}</div>
                 ) : (
                   <div className='text-destructive text-xl'>{t('Out of Stock')}</div>
                 )}
-                  {selectedStock !== 0 && (
+                  {selectedStock > 0 && (
                     <div className='flex justify-center items-center'>
-                      <AddToCart
+                      <AddToCart key={selectedVariant?.id}
                         item={{
                           clientId: generateId(),
                           product: product._id,
@@ -232,15 +225,13 @@ export default async function ProductDetails(props: {
                           quantity: 1,
                           image: selectedImage,
                           returnPolicy,
-                          size: selectedVariant?.size || size || product.sizes[0],
+                          size: selectedVariant?.size ?? (size || product.sizes[0]),
                           color:
-                            selectedVariant?.color ||
-                            color ||
-                            product.colors[0],
+                            selectedVariant?.color ?? (color || product.colors[0]),
                           variantId: selectedVariant?.id,
                           sku: selectedVariant?.sku,
                           variantLabel: selectedVariantLabel,
-                          weight: selectedVariant?.weight ?? 0,
+                          weight: selectedVariant?.weight ?? product.weight ?? 0,
                         }}
                       />
                     </div>

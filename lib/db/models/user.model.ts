@@ -1,4 +1,4 @@
-import { Schema, Model, model, models } from 'mongoose';
+import { Schema, Model, model, models, type Document } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { IUserInput } from '@/types'; 
 import type { UserAddress } from '@/types';

@@ -1,4 +1,4 @@
-import { getAllCategories } from '@/lib/actions/product.actions'
+import { getAllCategories, getAllTags } from '@/lib/actions/product.actions'
 import { Link } from '@/i18n/routing'
 import Menu from './menu'
 import Sidebar from './sidebar'
@@ -12,11 +12,16 @@ import BrandLogo from '@/components/shared/brand-logo'
 export default async function Header() {
   const session = await auth()
   const { site, features, navigation } = await getSetting()
-  const categories = await getAllCategories()
+  const [categories, tags] = await Promise.all([getAllCategories(), getAllTags()])
+  const availableTags = new Set(tags.map(tag => tag.toLowerCase().replaceAll(' ', '-')))
 
   const visibleMenus = navigation.header.filter((menu) => {
     if (menu.href.includes('browsing-history')) {
       return features.browsingHistory && !!session
+    }
+    if (menu.href.startsWith('/search?')) {
+      const tag = new URLSearchParams(menu.href.slice(8)).get('tag')
+      if (tag) return availableTags.has(tag)
     }
     return true
   })

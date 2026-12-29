@@ -1,3 +1,4 @@
+import { publicProductFilter } from '@/lib/product-expiry'
 import { NextRequest, NextResponse } from 'next/server'
 
 import Product from '@/lib/db/models/product.model'
@@ -65,6 +66,7 @@ function toCard(product: Record<string, unknown>) {
       const entry = variant as Record<string, unknown>
       return {
         id: entry.id,
+        isDefault: entry.isDefault === true,
         size: entry.size,
         color: entry.color,
         price: entry.price,
@@ -97,11 +99,11 @@ export async function GET(request: NextRequest) {
 
   const filter =
     listType === 'history'
-      ? { _id: { $in: productIds }, isPublished: true }
+      ? { _id: { $in: productIds }, ...publicProductFilter() }
       : {
           category: { $in: categories },
           _id: { $nin: productIds },
-          isPublished: true,
+          ...publicProductFilter(),
         }
 
   await connectToDatabase()

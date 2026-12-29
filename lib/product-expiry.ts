@@ -126,3 +126,11 @@ export function getExpiryAlerts<
     ).length,
   }
 }
+
+// Keep the availability condition separate from any search $or clauses.
+export function publicProductFilter(now = new Date()) {
+  return {
+    isPublished: true,
+    $and: [{ $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] }],
+  }
+}

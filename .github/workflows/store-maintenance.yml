@@ -1,6 +1,7 @@
 name: Store maintenance
 
 on:
+  workflow_dispatch:
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
     - cron: '6,21,36,51 * * * *'
@@ -9,6 +10,7 @@ permissions: {}
 
 jobs:
   run:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     concurrency:
@@ -16,23 +18,27 @@ jobs:
       cancel-in-progress: false
     env:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SCHEDULE: ${{ github.event.schedule }}
     steps:
       - name: Run authenticated maintenance
         shell: bash
         run: |
           set -eu
           : "${CRON_SECRET:?Configure the matching production CRON_SECRET in GitHub Actions}"
-          jobs=(payment-recovery stock-reservations)
-          if [[ "${{ github.event.schedule }}" == '6,21,36,51 * * * *' ]]; then
-            jobs=(zatca)
-          fi
+          expected=200
+          case "$SCHEDULE" in
+            '3,13,23,33,43,53 * * * *') jobs=(payment-recovery stock-reservations) ;;
+            '6,21,36,51 * * * *') jobs=(zatca) ;;
+            '') jobs=(readiness); expected=204 ;;
+            *) exit 1 ;;
+          esac
           failed=0
           for job in "${jobs[@]}"; do
             status=$(curl --silent --show-error --max-time 90 --output /dev/null \
               --write-out '%{http_code}' --header "Authorization: Bearer $CRON_SECRET" \
               "https://www.hdhderma.com/api/cron/$job") || status=failed
             echo "$job HTTP $status"
-            if [[ "$status" != 200 ]]; then
+            if [[ "$status" != "$expected" ]]; then
               echo "::error::$job failed"
               failed=1
             fi

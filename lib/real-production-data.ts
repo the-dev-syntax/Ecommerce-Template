@@ -466,6 +466,7 @@ const catalog: NaqaaCatalogItem[] = [
   // Row 40 — https://ibrand.com.sa/en/palmers-hair-cream-100-g-preparation-growth/p1406244534
   {
     barcode: "010181024009",
+    tags: ["featured"],
     name: "Palmer’s Hair Success Gro Treatment, 100 g",
     brand: "Palmer’s",
     category: "Hair Care",
@@ -747,6 +748,7 @@ const catalog: NaqaaCatalogItem[] = [
   // Row 66 — https://adamonline.com/en/product/509126-signal-tp-cavity-fighter-25ml
   {
     barcode: "6221048407772",
+    tags: ["featured"],
     name: "Signal Cavity Fighter Toothpaste, 25 ml",
     brand: "Signal",
     category: "Oral Care",
@@ -886,6 +888,7 @@ const catalog: NaqaaCatalogItem[] = [
   // Row 81 — https://www.med24.no/personlig-pleie/deodoranter/vichy-48hr-mineral-deo-roll-on-50-ml
   {
     barcode: "3337875553278",
+    tags: ["featured"],
     name: "Vichy 48H Mineral Roll-On Deodorant, 50 ml",
     brand: "Vichy",
     category: "Personal Care",
@@ -1028,6 +1031,7 @@ const catalog: NaqaaCatalogItem[] = [
   // Row 94 — https://theoutlet.sa/en/product/dabur-amla-soft-shine-hair-oil-100ml/
   {
     barcode: "5022496105002",
+    tags: ["new-arrival"],
     name: "Dabur Amla Hair Oil, 100 ml",
     brand: "Dabur",
     category: "Hair Care",
@@ -1039,6 +1043,7 @@ const catalog: NaqaaCatalogItem[] = [
   // Row 96 — https://ibrand.com.sa/en/pigeon-feeding-bottle-plastic-handle-240-ml-free-bpa/p637467749
   {
     barcode: "4902508260084",
+    tags: ["featured"],
     name: "Pigeon Feeding Bottle with Handle, 240 ml",
     brand: "Pigeon",
     category: "Baby Care",
@@ -1165,6 +1170,7 @@ const catalog: NaqaaCatalogItem[] = [
   // Row 108 — https://dawi.sa/ar/product/gillette-blue-2-for-women-5-2-razors-pink/
   {
     barcode: "8700216426152",
+    tags: ["new-arrival"],
     name: "Gillette Blue II Plus Pink Disposable Razors, 5 + 2 Pack",
     brand: "Gillette",
     category: "Personal Care",
@@ -1307,6 +1313,7 @@ const catalog: NaqaaCatalogItem[] = [
   // Row 121 — https://asrar-co.com/en/lexi-beauty-cream-bar-almond-120-gm/p1647279678
   {
     barcode: "8997220602744",
+    tags: ["new-arrival"],
     name: "Royal Lexi Almond Beauty Cream Bar, 120 g",
     brand: "Royal Lexi",
     category: "BEAUTY",
@@ -1446,6 +1453,7 @@ const catalog: NaqaaCatalogItem[] = [
   // Row 135 — https://asrar-co.com/en/al-arays-moroccan-bath-soap-with-olive-oil-750g/p284635881
   {
     barcode: "6287011275243",
+    tags: ["new-arrival"],
     name: "Al Arayes Moroccan Olive Oil Bath Soap, 750 g",
     brand: "Al Arayes",
     category: "BEAUTY",

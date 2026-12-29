@@ -1,9 +1,8 @@
 import { HomeCarousel } from '@/components/shared/home/home-carousel'
-import { slugify } from '@/lib/utils'
+import { getHomeCatalog } from '@/lib/home-catalog'
 import {
   getProductsByTag,
   getProductsForCard,
-  getAllCategories,
 } from '@/lib/actions/product.actions'
 import { HomeCard } from '@/components/shared/home/home-card'
 import ProductSlider from '@/components/shared/product/product-slider'
@@ -34,26 +33,21 @@ export default async function Page() {
   // This prevents timeout issues on Vercel serverless functions
   const [
     t,
-    settings,
+    { slides, categories },
     todaysDeals,
     bestSellingProducts,
-    allCategories,
     newArrivals,
     featureds,
     bestSellers,
   ] = await Promise.all([
     getTranslations(),
-    getSetting(),
+    getSetting().then(({ carousels }) => getHomeCatalog(carousels)),
     getProductsByTag({ tag: 'todays-deal' }),
     getProductsByTag({ tag: 'best-seller' }),
-    getAllCategories(),
     getProductsForCard({ tag: 'new-arrival', limit: 4 }),
     getProductsForCard({ tag: 'featured', limit: 4 }),
     getProductsForCard({ tag: 'best-seller', limit: 4 }),
   ])
-
-  const { carousels } = settings
-  const categories = allCategories.slice(0, 4)
 
   const cards = [
     {
@@ -62,10 +56,10 @@ export default async function Page() {
         text: t('See More'),
         href: '/search',
       },
-      items: categories.map((category) => ({
-        name: category,
-        image: `/images/${slugify(category)}.jpg`,
-        href: `/search?category=${encodeURIComponent(category)}`,
+      items: categories.map(({ name, image }) => ({
+        name: t.has(name) ? t(name) : name,
+        image,
+        href: `/search?category=${encodeURIComponent(name)}`,
       })),
     },
     {
@@ -96,26 +90,30 @@ export default async function Page() {
 
   return (
     <>
-      <HomeCarousel items={carousels} />
+      {slides.length > 0 && <HomeCarousel items={slides} />}
       <div className='md:p-4 md:space-y-4 bg-border'>
 
-        <HomeCard cards={cards} />
+        <HomeCard cards={cards.filter(card => card.items.length > 0)} />
 
-        <Card className='w-full rounded-none'>
-          <CardContent className='p-4 items-center gap-3'>
-            <ProductSlider title={t('todaysDeals')} products={todaysDeals} />
-          </CardContent>
-        </Card>
+        {todaysDeals.length > 0 && (
+          <Card className='w-full rounded-none'>
+            <CardContent className='p-4 items-center gap-3'>
+              <ProductSlider title={t('todaysDeals')} products={todaysDeals} />
+            </CardContent>
+          </Card>
+        )}
 
-        <Card className='w-full rounded-none'>
-          <CardContent className='p-4 items-center gap-3'>
-            <ProductSlider
-              title={t('Best Selling Products')}
-              products={bestSellingProducts}
-              hideDetails
-            />            
-          </CardContent>
-        </Card>
+        {bestSellingProducts.length > 0 && (
+          <Card className='w-full rounded-none'>
+            <CardContent className='p-4 items-center gap-3'>
+              <ProductSlider
+                title={t('Best Selling Products')}
+                products={bestSellingProducts}
+                hideDetails
+              />
+            </CardContent>
+          </Card>
+        )}
         
       </div>
       <div className='p-4 bg-background'>

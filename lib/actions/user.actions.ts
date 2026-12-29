@@ -16,6 +16,13 @@ import crypto from 'crypto';
 import { revalidateAllLocales } from '../utils-serverOnly'
 import { EMAIL_EXPIRATION_TIME, MAX_OTP_ATTEMPTS, OTP_LOCKOUT_TIME, PASSWORD_RESET_EXPIRATION_TIME, CURRENT_TERMS_VERSION } from '../constants'
 import { logAdminAudit } from '../audit'
+import { hasPendingEmailChange } from '../email-change'
+
+const clearPendingEmail = {
+  pendingEmail: 1,
+  pendingEmailToken: 1,
+  pendingEmailExpires: 1,
+}
 
 
 
@@ -209,7 +216,7 @@ export async function updateUserPassword(values: IChangePassword) {
           password: newHash,
           passwordChangedAt: new Date(),
         },
-        $unset: { passwordResetToken: 1, passwordResetExpires: 1 },
+        $unset: { ...clearPendingEmail, passwordResetToken: 1, passwordResetExpires: 1 },
         $inc: { tokenVersion: 1 },
       }
     )
@@ -261,7 +268,7 @@ export async function requestPasswordReset(values: IRequestPasswordReset) {
     if (user) {
       const { token, hashedToken } = generateVerificationToken()
 
-      await User.findByIdAndUpdate(user._id, {
+      const saved = await User.updateOne({ _id: user._id, email: user.email }, {
         $set: {
           passwordResetToken: hashedToken,
           passwordResetExpires: new Date(
@@ -270,6 +277,10 @@ export async function requestPasswordReset(values: IRequestPasswordReset) {
         },
       })
 
+      if (!saved.matchedCount) return {
+        success: true,
+        message: 'If an account exists for that email, a reset link has been sent.',
+      }
       const resetLink = new URL(
         `/reset-password?token=${encodeURIComponent(token)}`,
         getSiteUrl()
@@ -321,9 +332,10 @@ export async function resetPassword(values: IResetPassword) {
           passwordResetExpires: null,
           passwordChangedAt: new Date(),
         },
+        $unset: clearPendingEmail,
         $inc: { tokenVersion: 1 },
       },
-      { new: true }
+      { returnDocument: 'after' }
     )
 
     if (!user)
@@ -637,24 +649,27 @@ export async function updateUserEmail(values: IUserEmail) {
       };
     }
 
-    const { token, hashedToken } = generateVerificationToken()
+    const { otp, hashedOtp } = await generateOtp()
 
     // Keep the current email active until the new address proves ownership.
-    await User.updateOne(
-      { _id: userId },
+    const pending = await User.updateOne(
+      { _id: userId, email: currentUser.email, password: currentUser.password },
       {
         $set: {
           pendingEmail: normalizedEmail,
-          pendingEmailToken: hashedToken,
+          pendingEmailToken: hashedOtp,
           pendingEmailExpires: new Date(Date.now() + EMAIL_EXPIRATION_TIME),
         },
       }
     )
 
+    if (!pending.matchedCount)
+      return { success: false, message: 'Account changed. Please try again.' }
+
     const verificationProps = {
       name: currentUser.name || 'User',
       email: normalizedEmail,
-      token,
+      token: otp,
       update: true
     }
 
@@ -770,6 +785,7 @@ if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
       const swapped = await User.findOneAndUpdate(
         {
           _id: userId,
+          pendingEmail,
           pendingEmailToken: hashedOtp,
           pendingEmailExpires: { $gt: new Date() },
         },
@@ -783,12 +799,14 @@ if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
             pendingEmail: 1,
             pendingEmailToken: 1,
             pendingEmailExpires: 1,
+            passwordResetToken: 1,
+            passwordResetExpires: 1,
             verificationToken: 1,
             verificationTokenExpires: 1,
             otpLockedUntil: 1,
           },
         },
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       if (!swapped) {
@@ -875,7 +893,7 @@ export async function sendVerifyEmailAgain() {
       return { success: false, message: 'User not found' };
     }
 
-    const pendingEmail = DBUser.pendingEmail
+    const pendingEmail = hasPendingEmailChange(DBUser) ? DBUser.pendingEmail : null
 
     // Enumeration-neutral: verified accounts have nothing to resend.
     if (!pendingEmail && DBUser.emailVerified) {
@@ -895,27 +913,23 @@ export async function sendVerifyEmailAgain() {
 
     const { otp, hashedOtp } = await generateOtp()
 
-    if (pendingEmail) {
-      await User.updateOne(
-        { _id: userId },
-        {
-          $set: {
-            pendingEmailToken: hashedOtp,
-            pendingEmailExpires: new Date(Date.now() + EMAIL_EXPIRATION_TIME),
-          },
-        }
-      )
-    } else {
-      await User.updateOne(
-        { _id: userId },
-        {
-          $set: {
-            verificationToken: hashedOtp,
-            verificationTokenExpires: new Date(Date.now() + EMAIL_EXPIRATION_TIME),
-          },
-        }
-      )
-    }
+    const expires = new Date(Date.now() + EMAIL_EXPIRATION_TIME)
+    const saved = await User.updateOne(
+      {
+        _id: userId,
+        email: DBUser.email,
+        pendingEmail: DBUser.pendingEmail ?? null,
+        ...(pendingEmail
+          ? { pendingEmailExpires: { $gt: new Date() }, pendingEmailToken: DBUser.pendingEmailToken ?? null }
+          : { emailVerified: null }),
+      },
+      { $set: pendingEmail
+        ? { pendingEmailToken: hashedOtp, pendingEmailExpires: expires }
+        : { verificationToken: hashedOtp, verificationTokenExpires: expires }
+      }
+    )
+    if (!saved.matchedCount)
+      return { success: false, message: 'Account changed. Please try again.' }
 
     await sendVerificationEmail({
       name: DBUser.name || userName || 'User',

@@ -41,6 +41,7 @@ import useCartStore from '@/hooks/use-cart-store'
 import ProductPrice from '@/components/shared/product/product-price'
 import { createOrder } from '@/lib/actions/order.actions'
 import {
+  isPaymentProvider,
   getEnabledPaymentMethods,
   resolveDefaultPaymentMethod,
 } from '@/lib/payments'
@@ -145,7 +146,7 @@ const CheckoutForm = ({
     },
     updateItem,
     removeItem,
-    // clearCart,
+    clearCart,
     refreshCart,
     setCartOwner,
     setShippingAddress,
@@ -370,8 +371,8 @@ const CheckoutForm = ({
         description: res.message,
         variant: 'default',
       })
-      // Don't clear cart here - it should only be cleared after successful payment
-      // The cart will be cleared in the payment success page/webhook
+      // COD completes checkout at placement. Online payments clear on confirmation.
+      if (res.data?.orderId && isPaymentProvider(paymentMethod, 'cod')) clearCart()
       router.push(`/checkout/${res.data?.orderId}`)
     } finally {
       setIsPlacingOrder(false)
@@ -964,7 +965,7 @@ const CheckoutForm = ({
 
                             <div className='flex-1'>
                               <p className='font-semibold'>
-                                {item.name}, {item.color}, {item.size}
+                                {[item.name, item.color, item.size].filter(Boolean).join(', ')}
                               </p>
                               <p className='font-bold'>
                                 <ProductPrice price={item.price} plain convert={false} currencyCode={orderCurrency} />

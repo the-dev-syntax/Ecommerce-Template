@@ -34,7 +34,7 @@ export default async function Search() {
           <SelectItem value='all'>{t('All')}</SelectItem>
           {categories.map((category) => (
             <SelectItem key={category} value={category}>
-              {category}
+              {t.has(category) ? t(category) : category}
             </SelectItem>
           ))}
         </SelectContent>

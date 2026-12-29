@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { normalizeProductVariants } from '../lib/product-variants'
+import {
+  normalizeProductVariants,
+  storefrontImages,
+  storefrontVariant,
+} from '../lib/product-variants'
 import type { IProductInput } from '../types'
 
 const base = {
@@ -76,5 +80,35 @@ describe('normalizeProductVariants', () => {
     assert.deepEqual(product.colors, ['Red', 'Blue'])
     assert.equal(product.variants?.[0].isDefault, true)
     assert.equal(product.variants?.[1].isDefault, false)
+  })
+})
+
+describe('storefront product selection', () => {
+  const first = normalizeProductVariants(base).variants![0]
+  const standard = { ...first, id: 'standard', size: 'S', isDefault: false }
+  const preferred = { ...first, id: 'preferred', size: 'L', isDefault: true }
+  const sold = { ...preferred, countInStock: 0 }
+  it('prefers an available default and falls back to stock', () => {
+    assert.equal(storefrontVariant([standard, preferred]), preferred)
+    assert.equal(storefrontVariant([sold, standard]), standard)
+    assert.equal(
+      storefrontVariant([sold, standard], { variant: 'missing' }),
+      standard
+    )
+    assert.equal(storefrontVariant([]), undefined)
+  })
+  it('respects explicit sold-out choices and legacy size links', () => {
+    assert.equal(
+      storefrontVariant([standard, sold], { variant: sold.id }),
+      sold
+    )
+    assert.equal(storefrontVariant([standard, sold], { size: 'L' }), sold)
+  })
+  it('shows the selected image first without repeating it', () => {
+    assert.deepEqual(storefrontImages(['one', 'two', 'two'], 'two'), [
+      'two',
+      'one',
+    ])
+    assert.deepEqual(storefrontImages(['one'], 'new'), ['new', 'one'])
   })
 })

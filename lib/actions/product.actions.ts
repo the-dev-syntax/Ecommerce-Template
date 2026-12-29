@@ -6,7 +6,7 @@ import StockReservation from '@/lib/db/models/stock-reservation.model'
 import { clampLimit, clampPage, escapeRegExp, formatError } from '../utils'
 import { ProductInputSchema, ProductUpdateSchema } from '../validator'
 import { normalizeProductVariants } from '../product-variants'
-import { isProductExpired } from '../product-expiry'
+import { isProductExpired, publicProductFilter } from '../product-expiry'
 import { DEFAULT_PRODUCT_SORT, PRODUCT_SORT_QUERY } from '../constants'
 import { recordInventoryAdjustment } from '@/lib/inventory/adjustments'
 import { IProductInput } from '@/types'
@@ -41,7 +41,7 @@ export async function getAllCategories() {
     return cached.value
 
   await connectToDatabase()
-  const categories = await Product.find({ isPublished: true }).distinct('category')
+  const categories = await Product.find(publicProductFilter()).distinct('category')
   globalForProductFacets.categories = { at: Date.now(), value: categories }
   return categories
 }
@@ -56,7 +56,7 @@ export async function getProductsForCard({
 }) {
   await connectToDatabase()
   const products = await Product.find(
-    { tags: { $in: [tag] }, isPublished: true },
+    { tags: { $in: [tag] }, ...publicProductFilter() },
     {
       name: 1,
       href: { $concat: ['/product/', '$slug'] },
@@ -83,7 +83,7 @@ export async function getProductsByTag({
   await connectToDatabase()
   const products = await Product.find({
     tags: { $in: [tag] },
-    isPublished: true,
+    ...publicProductFilter(),
   })
     .select('-expiryDate')
     .sort({ createdAt: 'desc' })
@@ -94,7 +94,7 @@ export async function getProductsByTag({
 // GET ONE PRODUCT BY SLUG
 export async function getProductBySlug(slug: string): Promise<IProduct | null> {
   await connectToDatabase()
-  const product = await Product.findOne({ slug, isPublished: true }).select(
+  const product = await Product.findOne({ slug, ...publicProductFilter() }).select(
     '-expiryDate'
   )
   // Missing/unpublished products are a 404, not a server error.
@@ -120,7 +120,7 @@ export async function getRelatedProductsByCategory({
   limit = clampLimit(limit, 4)
   const skipAmount = (clampPage(page) - 1) * limit // explaination down
   const conditions = {
-    isPublished: true,
+    ...publicProductFilter(),
     category,
     _id: { $ne: productId }, //exclude the current product
   }
@@ -224,44 +224,65 @@ export async function getAllProducts({
       }
     : {}
 
-  const priceFilter = priceIsValid
-    ? {
-        price: {
-          $gte: priceMin,
-          $lte: priceMax,
+  const order = PRODUCT_SORT_QUERY[sort ?? ''] ??
+    PRODUCT_SORT_QUERY[DEFAULT_PRODUCT_SORT] ?? { _id: -1 as const }
+  const filter = {
+    ...queryFilter,
+    ...tagFilter,
+    ...categoryFilter,
+    ...ratingFilter,
+    ...publicProductFilter(),
+  }
+  const skip = limit * (safePage - 1)
+  let products
+  let countProducts
+  if (priceIsValid || order.price) {
+    // Match storefrontVariant before pagination, even if the default sold out.
+    const candidates = (cond: object) => ({
+      $filter: { input: { $ifNull: ['$variants', []] }, as: 'v', cond },
+    })
+    const available = { $gt: ['$$v.countInStock', 0] }
+    const preferred = { $eq: ['$$v.isDefault', true] }
+    const displayPrice = {
+      $let: {
+        vars: {
+          preferredStock: candidates({ $and: [preferred, available] }),
+          stock: candidates(available),
+          defaults: candidates(preferred),
         },
-      }
-    : {}
-
-  const order: Record<string, 1 | -1> =
-    PRODUCT_SORT_QUERY[sort ?? ''] ??
-    PRODUCT_SORT_QUERY[DEFAULT_PRODUCT_SORT] ??
-    { _id: -1 }
-
-  const isPublished = { isPublished: true }
-
-  const products = await Product.find({
-    ...queryFilter,
-    ...tagFilter,   
-    ...categoryFilter,   // category
-    ...priceFilter,
-    ...ratingFilter, // avgRating: { $gte: Number(rating),
-    ...isPublished, // isPublished: true
-  })
-    .select('-expiryDate')
-    .sort(order)
-    .skip(limit * (safePage - 1))
-    .limit(limit)
-    .lean()
-
-  const countProducts = await Product.countDocuments({
-    ...queryFilter,
-    ...tagFilter,   
-    ...categoryFilter,   // category
-    ...priceFilter,
-    ...ratingFilter, // avgRating: { $gte: Number(rating),
-    ...isPublished, // isPublished: true
-  })
+        in: {
+          $ifNull: [
+            { $first: '$$preferredStock.price' },
+            { $first: '$$stock.price' },
+            { $first: '$$defaults.price' },
+            { $first: '$variants.price' },
+            '$price',
+          ],
+        },
+      },
+    }
+    const [result] = await Product.aggregate<{
+      rows: IProduct[]
+      totals: { count: number }[]
+    }>([
+      { $match: filter },
+      { $set: { displayPrice } },
+      ...(priceIsValid
+        ? [{ $match: { displayPrice: { $gte: priceMin, $lte: priceMax } } }]
+        : []),
+      { $sort: { ...(order.price ? { displayPrice: order.price } : order), _id: 1 } },
+      { $facet: {
+        rows: [{ $skip: skip }, { $limit: limit }, { $unset: ['displayPrice', 'expiryDate'] }],
+        totals: [{ $count: 'count' }],
+      } },
+    ])
+    products = result.rows
+    countProducts = result.totals[0]?.count ?? 0
+  } else {
+    products = await Product.find(filter).select('-expiryDate').sort(order)
+      .skip(skip).limit(limit).lean()
+    countProducts = await Product.countDocuments(filter)
+  }
 
   return {
     products: JSON.parse(JSON.stringify(products)) as IProduct[],
@@ -280,6 +301,7 @@ export async function getAllTags() {
 
   await connectToDatabase()
   const tags = await Product.aggregate([
+    { $match: publicProductFilter() },
     { $unwind: '$tags' },
     { $group: { _id: null, uniqueTags: { $addToSet: '$tags' } } },
     { $project: { _id: 0, uniqueTags: 1 } },
@@ -683,7 +705,7 @@ export async function getProductById(productId: string) {
 // GET ALL SLUGS OF PRODUCTS - PUBLIC
 export async function getAllProductSlugs() {
   await connectToDatabase()
-    const slugs = await Product.find({ isPublished: true }).select({
+    const slugs = await Product.find(publicProductFilter()).select({
       slug: 1,
       _id: 0,
     });
@@ -696,7 +718,7 @@ export async function getAllProductSlugs() {
 // GET ALL PRODUCTS FOR SITEMAP- PUBLIC
 export async function getAllProductsForSitemap() {
   await connectToDatabase()
-  const products = await Product.find({ isPublished: true }, 'slug updatedAt')
+  const products = await Product.find(publicProductFilter(), 'slug updatedAt')
     .sort({ updatedAt: -1 })
     .lean()
 

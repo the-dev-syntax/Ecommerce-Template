@@ -503,3 +503,21 @@ unless the runner supplies its dedicated local URI.
 
 The test worker uses a 384 MB JavaScript heap limit and MongoDB uses a 256 MB
 WiredTiger cache. These limits do not cap total process memory.
+
+### Verify maintenance without running a job
+
+After deploying the readiness route to production, open GitHub Actions →
+Store maintenance → Run workflow and select `main`. A manual run calls only
+`/api/cron/readiness`. HTTP 204 confirms the production app accepted the
+workflow credential. HTTP 401 means the credentials differ, and 503 means
+the app lacks its secret. If the GitHub secret is missing, the job stops
+before making a request. A readiness check does not verify database or
+gateway access. Confirm the scheduled runs separately.
+
+### Preview database
+
+Set `MONGODB_URI` for Vercel Preview using a separate test database and an
+account restricted to it. Include the database name in the URI. Keep production
+data and credentials out of Preview. Redeploy the failed Preview after saving
+the variable. Verify that Preview only uses sandbox services before testing
+payments or notifications.

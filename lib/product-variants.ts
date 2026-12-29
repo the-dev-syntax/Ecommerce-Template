@@ -21,7 +21,8 @@ export function normalizeProductVariants(
       price: round2(variant.price),
       listPrice: round2(variant.listPrice ?? 0),
       countInStock: Math.max(0, Math.floor(variant.countInStock)),
-      image: variant.image || product.images?.[index] || product.images?.[0] || '',
+      image:
+        variant.image || product.images?.[index] || product.images?.[0] || '',
       barcode: variant.barcode ?? '',
       // Fall back to the product-level weight so a legacy product without
       // variant weights still pays the correct per-kg shipping surcharge.
@@ -77,4 +78,29 @@ export function normalizeProductVariants(
       0
     ),
   }
+}
+
+// An explicit selection stays visible even when sold out. Otherwise prefer
+// a purchasable default and then another available option.
+export function storefrontVariant(
+  variants: IProductVariant[] = [],
+  selection: { variant?: string; size?: string; color?: string } = {}
+) {
+  const { variant, size, color } = selection
+  const chosen = variant && variants.find((v) => v.id === variant)
+  if (chosen) return chosen
+  const matches = variants.filter(
+    (v) => (!size || size === v.size) && (!color || color === v.color)
+  )
+  const options = matches.length ? matches : variants
+  return (
+    options.find((v) => v.isDefault && v.countInStock > 0) ??
+    options.find((v) => v.countInStock > 0) ??
+    options.find((v) => v.isDefault) ??
+    options[0]
+  )
+}
+
+export function storefrontImages(images: string[], selected?: string) {
+  return unique([selected || '', ...images])
 }

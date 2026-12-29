@@ -83,7 +83,7 @@ export default async function Sidebar({
                     href={`/search?category=${encodeURIComponent(category)}`}
                     className={`flex items-center justify-between item-button`}
                   >
-                    <span>{category}</span>
+                    <span>{t.has(category) ? t(category) : category}</span>
                     <ChevronRight className='h-4 w-4' />
                   </Link>
                 </DrawerClose>

@@ -3,16 +3,15 @@ import { Link } from '@/i18n/routing'
 import React from 'react'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 
-
 import { IProduct } from '@/lib/db/models/product.model'
 import { formatNumber, generateId, round2 } from '@/lib/utils'
 
+import { storefrontVariant, storefrontImages } from '@/lib/product-variants'
 import Rating from './rating'
 import ProductPrice from './product-price'
 import AddToCart from './add-to-cart'
 import ImageHover from './image-hover'
 import { Skeleton } from '@/components/ui/skeleton'
-
 
 const ProductCard = ({
   product,
@@ -25,43 +24,38 @@ const ProductCard = ({
   hideBorder?: boolean
   hideAddToCart?: boolean
 }) => {
-  const defaultVariant =
-    product.variants?.find((variant) => variant.countInStock > 0) ??
-    product.variants?.[0]
+  const defaultVariant = storefrontVariant(product.variants)
+  const images = storefrontImages(product.images, defaultVariant?.image)
+  const stock = defaultVariant?.countInStock ?? product.countInStock
   const cardPrice = defaultVariant?.price ?? product.price
   const cardListPrice = defaultVariant?.listPrice ?? product.listPrice
   // ProductImage () ==>links using product.slug , if  image >1 , use imageHover(usestate, timeout) if one image display normally.
   const ProductImage = () => (
-    <Link href={`/product/${product.slug}`}> 
-     <div className='relative h-52'>
-      {(!product || !product.images || product.images.length === 0) ? (
-        <Skeleton className='h-full w-full' />
-        ) : ( product.images.length > 1 ? (
-              <ImageHover
-                src={product.images[0]}
-                hoverSrc={product.images[1]}
-                alt={product.name}
-              />
-            ) : (              
-                <Image
-                  src={product.images[0]}
-                  alt={product.name}
-                  fill
-                  sizes='80vw'
-                  className='object-contain'
-                />             
-            )
-             )}
-          </div>      
+    <Link href={`/product/${product.slug}`}>
+      <div className="relative h-52">
+        {images.length === 0 ? (
+          <Skeleton className="h-full w-full" />
+        ) : images.length > 1 ? (
+          <ImageHover src={images[0]} hoverSrc={images[1]} alt={product.name} />
+        ) : (
+          <Image
+            src={images[0]}
+            alt={product.name}
+            fill
+            sizes="80vw"
+            className="object-contain"
+          />
+        )}
+      </div>
     </Link>
   )
   //ProductDetail()==> brand, name, <rating {pass props}/>, how many Reviews? and formatNumber it, price () using <ProductPrice {pass props}/>,
   const ProductDetails = () => (
-    <div className='flex-1 space-y-2'>
-      <p className='font-bold'>{product.brand}</p>
+    <div className="flex-1 space-y-2">
+      <p className="font-bold">{product.brand}</p>
       <Link
         href={`/product/${product.slug}`}
-        className='overflow-hidden text-ellipsis'
+        className="overflow-hidden text-ellipsis"
         style={{
           display: '-webkit-box',
           WebkitLineClamp: 2,
@@ -70,7 +64,7 @@ const ProductCard = ({
       >
         {product.name}
       </Link>
-      <div className='flex gap-2 justify-center'>
+      <div className="flex gap-2 justify-center">
         <Rating rating={product.avgRating} />
         <span>({formatNumber(product.numReviews)})</span>
       </div>
@@ -85,22 +79,21 @@ const ProductCard = ({
   )
 
   const AddButton = () => (
-    <div className='w-full text-center'>
+    <div className="w-full text-center">
       <AddToCart
         minimal
         item={{
           clientId: generateId(),
           product: product._id,
-          size: defaultVariant?.size || product.sizes[0],
-          color: defaultVariant?.color || product.colors[0],
-          countInStock:
-            defaultVariant?.countInStock ?? product.countInStock,
+          size: defaultVariant?.size ?? product.sizes[0],
+          color: defaultVariant?.color ?? product.colors[0],
+          countInStock: defaultVariant?.countInStock ?? product.countInStock,
           name: product.name,
           slug: product.slug,
           category: product.category,
           price: round2(cardPrice),
           quantity: 1,
-          image: defaultVariant?.image || product.images[0],
+          image: defaultVariant?.image || images[0],
           returnPolicy: product.returnPolicy ?? 'return_and_refund',
           variantId: defaultVariant?.id,
           sku: defaultVariant?.sku,
@@ -109,35 +102,35 @@ const ProductCard = ({
                 .filter(Boolean)
                 .join(' / ')
             : undefined,
-          weight: defaultVariant?.weight ?? 0,
+          weight: defaultVariant?.weight ?? product.weight ?? 0,
         }}
       />
     </div>
   )
   return hideBorder ? (
-    <div className='flex flex-col'>
+    <div className="flex h-full min-w-0 flex-col">
       <ProductImage />
       {!hideDetails && (
         <>
-          <div className='p-3 flex-1 text-center'>
+          <div className="p-3 flex-1 text-center">
             <ProductDetails />
           </div>
-          {!hideAddToCart && product.countInStock > 0 && <AddButton />}
+          {!hideAddToCart && stock > 0 && <AddButton />}
         </>
       )}
     </div>
   ) : (
-    <Card className='flex flex-col  '>
-      <CardHeader className='p-3'>
+    <Card className="flex h-full min-w-0 flex-col">
+      <CardHeader className="p-3">
         <ProductImage />
       </CardHeader>
       {!hideDetails && (
         <>
-          <CardContent className='p-3 flex-1  text-center'>
+          <CardContent className="p-3 flex-1  text-center">
             <ProductDetails />
           </CardContent>
-          <CardFooter className='p-3'>
-          {!hideAddToCart && product.countInStock > 0 && <AddButton />}
+          <CardFooter className="p-3">
+            {!hideAddToCart && stock > 0 && <AddButton />}
           </CardFooter>
         </>
       )}
@@ -146,29 +139,3 @@ const ProductCard = ({
 }
 
 export default ProductCard
-/*
-
-<Link href={`/product/${product.slug}`}>
-      {(!product || !product.images || product.images.length === 0) ? (
-        <Skeleton className='h-52' />
-        ) : (
-          <div className='relative h-52'>
-            {product.images.length > 1 ? (
-              <ImageHover
-                src={product.images[0]}
-                hoverSrc={product.images[1]}
-                alt={product.name}
-              />
-            ) : (
-              <div className='relative h-52'>
-                <Image
-                  src={product.images[0]}
-                  alt={product.name}
-                  fill
-                  sizes='80vw'
-                  className='object-contain'
-                />
-              </div>
-            )}
-
-*/

@@ -7,7 +7,7 @@ import {
   usePayPalScriptReducer,
 } from '@paypal/react-paypal-js'
 import { Elements } from '@stripe/react-stripe-js'
-import { loadStripe } from '@stripe/stripe-js'
+import { loadStripe } from '@stripe/stripe-js/pure'
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 
@@ -24,10 +24,6 @@ import type { IOrder } from '@/lib/db/models/order.model'
 import MoyasarForm from './moyasar-form'
 import StripeForm from './stripe-form'
 
-const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY as string
-)
-
 export interface PaymentPanelProps {
   order: IOrder
   paypalClientId: string
@@ -36,6 +32,9 @@ export interface PaymentPanelProps {
 }
 
 function StripePanel({ order }: PaymentPanelProps) {
+  const [stripePromise] = useState(() =>
+    loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY as string)
+  )
   const t = useTranslations()
   const { toast } = useToast()
   const [clientSecret, setClientSecret] = useState<string | null>(null)

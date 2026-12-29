@@ -19,7 +19,7 @@
     "zatca:onboard": "npx tsx --env-file=.env.local ./scripts/onboard-zatca.ts",
     "zatca:verify": "npx tsx --env-file=.env.local ./scripts/verify-zatca-sandbox.ts",
     "test:mongo": "node scripts/test-mongo.mjs",
-    "test": "tsx --test \"tests/**/*.test.ts\"",
+    "test": "tsx --test --test-concurrency=1 \"tests/**/*.test.ts\"",
     "check:production": "npx tsx ./scripts/check-production-env.ts",
     "check:production-data": "npx tsx ./scripts/check-production-data.ts",
     "sync:production-catalogue": "npx tsx ./scripts/sync-production-catalogue.ts",

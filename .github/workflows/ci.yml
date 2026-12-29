@@ -53,6 +53,10 @@ jobs:
       - run: npm run i18n:check
 
       - run: npm test
+        env:
+          NODE_OPTIONS: --max-old-space-size=384
+
+      - run: npm run test:mongo
 
       - run: npm run build
         env:
