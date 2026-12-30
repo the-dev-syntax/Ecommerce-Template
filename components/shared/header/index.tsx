@@ -27,34 +27,31 @@ export default async function Header() {
   })
 
   return (
-    <header className='bg-primary text-primary-foreground'>
-      <div className='px-2'>
-        <div className='flex items-center justify-between'>
+    <header className='store-header'>
+      <div className='store-mast'>
+        <div className='flex items-center justify-between gap-4'>
           <div className='flex items-center'>
             <Link
               href='/'
-              className='flex items-center header-button font-bold text-2xl m-1'
+              className='store-wordmark' aria-label={site.name} dir='ltr'
             >
-              <BrandLogo
-                label={`${site.name} logo`}
-                className='h-9 w-auto sm:h-10'
-              />
-              {site.name}
+              <BrandLogo aria-hidden='true' />
+              <span>Store</span>
             </Link>
           </div>
-          <div className='hidden md:block flex-1 max-w-xl'>
+          <div className='hidden lg:block flex-1 max-w-md'>
             <Search />
           </div>
           <Menu />
         </div>
-        <div className='md:hidden block py-2'>
+        <div className='lg:hidden block pb-3'>
           <Search />
         </div>
       </div>
       
-      <div className='flex items-center px-3 mb-[1px] bg-black/20'>
+      <div className='store-nav'>
       <Sidebar categories={categories} />
-        <div className='flex items-center flex-wrap gap-3 overflow-hidden   max-h-[42px]'>
+        <div className='flex items-center gap-3'>
           <Suspense fallback={null}>
             <HeaderMenuLinks menus={visibleMenus} />
           </Suspense>

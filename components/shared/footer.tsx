@@ -77,10 +77,10 @@ export default function Footer() {
       )}
         <div className='border-t border-border'>
           <div className='max-w-7xl mx-auto py-8 px-4 flex flex-col items-center space-y-4'>
-            <div className='flex items-center space-x-4 flex-wrap md:flex-nowrap'>
+            <div className='flex items-center justify-center gap-4 flex-wrap md:flex-nowrap'>
               <BrandLogo
                 label={`${site.name} logo`}
-                className='h-12 w-auto text-foreground'
+                className='h-10 w-auto shrink-0 text-foreground'
               />{' '}
               <Select
                 value={locale}
@@ -133,7 +133,7 @@ export default function Footer() {
         <div className='flex justify-center gap-3 text-sm'>
           <Link href='/page/conditions-of-use'> {t('Conditions of Use')} </Link>
           <Link href='/page/privacy-policy'>{t('Privacy Notice')}</Link>
-          <Link href='/page/help'>{t('Help')}</Link>
+          <Link href='/page/contact-us'>{t('Help')}</Link>
         </div>
         <div className='flex justify-center text-sm'>
           <p> © {site.copyright}</p>

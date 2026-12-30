@@ -6,6 +6,7 @@ import { Button, buttonVariants } from '../ui/button'
 import { Separator } from '../ui/separator'
 import { ScrollArea } from '../ui/scroll-area'
 import Image from 'next/image'
+import { isCatalogWebp } from '@/lib/catalog-image'
 import {
   Select,
   SelectContent,
@@ -74,9 +75,10 @@ export default function CartSidebar() {
                     <div className='relative h-24'>
                       <Image
                         src={item.image}
+                        unoptimized={isCatalogWebp(item.image)}
                         alt={item.name}
                         fill
-                        sizes='20vw'
+                        sizes='96px'
                         className='object-contain'
                       />
                     </div>

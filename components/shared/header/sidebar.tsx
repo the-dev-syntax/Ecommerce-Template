@@ -31,10 +31,10 @@ export default async function Sidebar({
   return (
     <Drawer direction={getDirection(locale) === 'rtl' ? 'right' : 'left'}>
       <DrawerTrigger className='header-button flex items-center !p-2  '>
-        <MenuIcon className='h-5 w-5 mr-1' />
+        <MenuIcon className='h-5 w-5 me-1' />
         {t('All')}
       </DrawerTrigger>
-      <DrawerContent className='w-[350px] mt-0 top-0'>
+      <DrawerContent className='w-[350px] max-w-full mt-0 top-0'>
         <div className='flex flex-col h-full'>
           {/* User Sign In Section */}
           <div className='bg-primary text-primary-foreground flex items-center justify-between  '>
@@ -104,7 +104,7 @@ export default async function Sidebar({
               </Link>
             </DrawerClose>{' '}
             <DrawerClose asChild>
-              <Link href='/page/customer-service' className='item-button'>
+              <Link href='/page/contact-us' className='item-button'>
                 {t('Customer Service')}
               </Link>
             </DrawerClose>

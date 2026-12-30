@@ -1,6 +1,6 @@
 import CartButton from './cart-button'
 import UserButton from './user-button'
-import { EllipsisVertical } from 'lucide-react'
+import { MenuIcon } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -27,12 +27,13 @@ const Menu = ({ forAdmin = false }: { forAdmin?: boolean }) => {
       {forAdmin ? null : <CartButton />}
       </nav>
 
-      <nav className='md:hidden'>
+      <nav className='md:hidden flex items-center gap-2'>
+        {!forAdmin && <CartButton />}
         <Sheet>
-          <SheetTrigger className='align-middle header-button'>
-            <EllipsisVertical className='h-6 w-6' />
+          <SheetTrigger aria-label={t('Site Menu')} className='header-button size-11 grid place-items-center'>
+            <MenuIcon className='h-6 w-6' />
           </SheetTrigger>
-          <SheetContent className='bg-primary text-primary-foreground flex flex-col items-start  '>
+          <SheetContent className='bg-background text-foreground flex flex-col items-start  '>
             <SheetHeader className='w-full'>
               <div className='flex items-center justify-between '>
                    <SheetTitle className='  '>{t('Site Menu')}</SheetTitle>
@@ -42,7 +43,7 @@ const Menu = ({ forAdmin = false }: { forAdmin?: boolean }) => {
             <LanguageSwitcher />
             <ThemeSwitcher />
             <UserButton />
-            <CartButton />
+
           </SheetContent>
         </Sheet>
       </nav>

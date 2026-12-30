@@ -28,7 +28,7 @@ export default async function CheckoutLayout({
             <h1 className='text-3xl'>{t('Checkout')}</h1>
           </div>
           <div>
-            <Link href='/page/help'>
+            <Link href='/page/contact-us'>
               <HelpCircle className='w-6 h-6' />
             </Link>
           </div>

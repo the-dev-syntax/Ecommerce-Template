@@ -72,7 +72,7 @@ import type { EmailTemplateContent } from '@/lib/email-templates'
   
   export default async function PurchaseReceiptEmail({ order, content }: OrderInformationProps) {
 
-    const { site, brand } = await getSetting()
+    const { site, brand, seller } = await getSetting()
     const baseUrl = getSiteUrl()
     const logoSrc = new URL(brand.emailLogo || site.logo, baseUrl).toString()
     const taxIncluded = order.taxInclusive !== false
@@ -91,12 +91,13 @@ import type { EmailTemplateContent } from '@/lib/email-templates'
             <Container className='max-w-xl'>
               <Img
                 src={logoSrc}
-                alt={`${site.name} logo`}
+                alt={seller.legalNameEn}
                 width='140'
                 height='40'
                 className='mx-auto mb-4'
               />
               <Heading>{content?.heading || 'Purchase Receipt'}</Heading>
+              <Text>{seller.legalNameEn}</Text>
               {content?.intro && (
                 <Text className='text-gray-600'>{content.intro}</Text>
               )}

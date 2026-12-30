@@ -84,13 +84,13 @@ test('production data: catalogue is the Naqaa products plus the three HDH produc
 
 test('production data: business customization is applied to settings and users', () => {
   const setting = productionData.settings[0]
-  assert.equal(setting.site.name, 'Naqaa Elseha Pharmacy')
+  assert.equal(setting.site.name, 'HDH Store')
   assert.equal(setting.site.url, 'https://www.hdhderma.com')
-  assert.ok(setting.site.description.startsWith('Naqaa Elseha Pharmacy brings'))
+  assert.ok(setting.site.description.startsWith('HDH Store brings'))
   assert.ok(setting.seo.defaultDescription.startsWith('Shop HDH Derma skincare'))
   assert.equal(setting.site.email, 'contact@hdhderma.com')
   assert.equal(setting.site.phone, '+966545082773')
-  assert.equal(setting.seller.legalNameEn, 'Naqaa Elseha Pharmacy')
+  assert.equal(setting.seller.legalNameEn, 'Naqaa Elseha Est.')
   assert.equal(setting.seller.street, 'Prince Bandar ibn Abdulaziz Road')
   assert.equal(
     setting.brand.logoDark,
@@ -123,10 +123,10 @@ test('production data: business customization is applied to settings and users',
   }
   const pages = productionData.webPages.map((page) => page.content).join('\n')
   assert.ok(!pages.includes('Essential Vital'))
-  assert.ok(pages.includes('Naqaa Elseha Pharmacy'))
+  assert.ok(pages.includes('HDH Store'))
   assert.ok(pages.includes(setting.site.description))
   assert.ok(
-    pages.includes('تجمع صيدلية نقاء الصحة بين العناية بالبشرة')
+    pages.includes('تجمع HDH Store بين العناية بالبشرة')
   )
 })
 

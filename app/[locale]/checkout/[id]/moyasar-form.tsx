@@ -14,7 +14,7 @@ const MOYASAR_CSS_ID = 'moyasar-css'
 const MOYASAR_SCRIPT_URL = 'https://cdn.moyasar.com/moyasar.js'
 const MOYASAR_CSS_URL = 'https://cdn.moyasar.com/moyasar.css'
 const FORM_ELEMENT_ID = 'moyasar-payment-form'
-const APPLE_PAY_LABEL = process.env.NEXT_PUBLIC_APP_NAME || 'Store'
+const APPLE_PAY_LABEL = 'HDH Store'
 
 let scriptPromise: Promise<void> | null = null
 

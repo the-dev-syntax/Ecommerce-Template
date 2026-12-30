@@ -1,3 +1,4 @@
+import { storeCopy } from '../lib/store-identity'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -11,10 +12,10 @@ test('brand copy: exposes English and Arabic SEO descriptions, short bios and in
   const { copy } = businessStartingInfo
   assert.ok(copy.seoDescription.startsWith('Shop HDH Derma skincare'))
   assert.ok(copy.seoDescriptionAr.startsWith('تسوّق منتجات HDH Derma'))
-  assert.ok(copy.shortBio.startsWith('Naqaa Elseha Pharmacy is your trusted'))
-  assert.ok(copy.shortBioAr.startsWith('صيدلية نقاء الصحة وجهتك'))
-  assert.ok(copy.description.startsWith('Naqaa Elseha Pharmacy brings'))
-  assert.ok(copy.descriptionAr.startsWith('تجمع صيدلية نقاء الصحة'))
+  assert.ok(copy.shortBio.startsWith('HDH Store is your trusted'))
+  assert.ok(copy.shortBioAr.startsWith('HDH Store وجهتك'))
+  assert.ok(copy.description.startsWith('HDH Store brings'))
+  assert.ok(copy.descriptionAr.startsWith('تجمع HDH Store'))
 })
 
 test('brand copy: localizes copy for Arabic pages and keeps English elsewhere', () => {
@@ -48,4 +49,13 @@ test('brand copy: Arabic SEO description is the default but admin overrides win'
     resolveSeoDescription('ar', 'Custom pharmacy description'),
     'Custom pharmacy description'
   )
+})
+
+test('existing pages distinguish the storefront from the legal seller', () => {
+  assert.equal(storeCopy('Naqaa Elseha Pharmacy'), 'HDH Store')
+  assert.equal(storeCopy('صيدلية نقاء الصحة'), 'HDH Store')
+  assert.equal(storeCopy('{{appName}}', 'conditions-of-use'), 'Naqaa Elseha Est.')
+  assert.equal(storeCopy('Naqaa Elseha Pharmacy ("Naqaa Elseha Pharmacy", "we")', 'privacy-policy'),
+    'Naqaa Elseha Est. ("HDH Store", "we")')
+  assert.equal(storeCopy('HDH Store'), 'HDH Store')
 })

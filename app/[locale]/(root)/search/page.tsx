@@ -55,12 +55,12 @@ export async function generateMetadata(props: {
 
   const title =
     (q !== 'all' && q !== '') ||
-    category !== 'all' ||
+    (category !== 'all' && category !== '') ||
     tag !== 'all' ||
     rating !== 'all' ||
     price !== 'all'
       ? `${t('Search')} ${q !== 'all' ? q : ''}
-          ${category !== 'all' ? ` : ${t('Category')} ${category}` : ''}
+          ${category && category !== 'all' ? ` : ${t('Category')} ${category}` : ''}
           ${tag !== 'all' ? ` : ${t('Tag')} ${tag}` : ''}
           ${price !== 'all' ? ` : ${t('Price')} ${price}` : ''}
           ${rating !== 'all' ? ` : ${t('Rating')} ${rating}` : ''}`
@@ -169,7 +169,7 @@ export default async function SearchPage(props: {
           />
         </div>
       </div>
-      <div className='bg-card grid md:grid-cols-5 md:gap-4'>
+      <div className='grid md:grid-cols-5 md:gap-4'>
         <CollapsibleOnMobile title={t('Filters')}> 
           <div className='space-y-4'>
             <div className='font-semibold'>
@@ -283,7 +283,7 @@ export default async function SearchPage(props: {
             <div>{t('Check each product page for other buying options')}</div>
           </div>
 
-          <div className='grid grid-cols-1 gap-4 md:grid-cols-2  lg:grid-cols-3  '>
+          <div className='grid grid-cols-1 min-[365px]:grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4'>
             {noProducts && <div> {t('No product found')}</div>}
             {data.products.map((product: IProduct) => (
               <ProductCard key={product._id} product={product} />

@@ -1,3 +1,4 @@
+import { isCatalogWebp } from '../lib/catalog-image'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import React from 'react'
@@ -42,4 +43,11 @@ test('product prices separate decimals and only advertise genuine savings', asyn
     assert.match(html.replace(/<[^>]+>/g, ''), /12\.50|١٢٫٥٠/)
   }
   assert.match(render(25), /50%/)
+})
+
+test('compressed local catalog images bypass resizing without changing external or uploaded images', () => {
+  assert.equal(isCatalogWebp('/images/naqaa/123.webp'), true)
+  assert.equal(isCatalogWebp('/images/naqaa/logo/hero.webp'), false)
+  assert.equal(isCatalogWebp('https://example.com/images/naqaa/123.webp'), false)
+  assert.equal(isCatalogWebp('/images/naqaa/123.jpg'), false)
 })

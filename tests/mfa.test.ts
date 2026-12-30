@@ -46,7 +46,7 @@ test('mfa: otpauth URI carries secret, issuer and algorithm', () => {
   const uri = buildOtpAuthUri({ secret, email: 'admin@essentialvital.com' })
   assert.ok(uri.startsWith('otpauth://totp/'))
   assert.ok(uri.includes(`secret=${secret}`))
-  assert.ok(uri.includes('issuer=Naqaa+Elseha+Pharmacy'))
+  assert.ok(uri.includes('issuer=HDH+Store'))
   assert.ok(uri.includes('algorithm=SHA1'))
 })
 

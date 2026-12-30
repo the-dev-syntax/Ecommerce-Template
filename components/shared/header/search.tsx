@@ -25,9 +25,9 @@ export default async function Search() {
  const categories = await getAllCategories()
 
   return (
-    <form action={searchAction} method='GET' className='flex  items-stretch h-10 '>
+    <form action={searchAction} method='GET' className='store-search'>
       <Select name='category'>
-         <SelectTrigger className='w-auto h-full dark:border-gray-200 bg-gray-100 text-black border-r  rounded-r-none rounded-l-md rtl:rounded-r-md rtl:rounded-l-none  '>
+         <SelectTrigger className='w-auto max-w-[36%] border-none bg-transparent text-sm gap-1'>
           <SelectValue placeholder={t('All')} />
         </SelectTrigger>
         <SelectContent position='popper'>
@@ -40,16 +40,16 @@ export default async function Search() {
         </SelectContent>
       </Select>
       <Input
-        className='flex-1 rounded-none dark:border-gray-200 bg-gray-100 text-black text-base h-full'
+        className='flex-1 min-w-0 border-0 bg-transparent h-full text-base md:text-sm'
          placeholder={t('Search Site', { name })}
         name='q'
         type='search'
       />
       <button
-        type='submit'
-        className='bg-primary-foreground text-primary rounded-s-none rounded-e-md h-full px-3 py-2 '
+        aria-label={t('Search Site', { name })} type='submit'
+        className='px-3 text-foreground'
       >
-        <SearchIcon className='w-6 h-6' />
+        <SearchIcon className='size-5 stroke-[1.5]' />
       </button>
     </form>
   )

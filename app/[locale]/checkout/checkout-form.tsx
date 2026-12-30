@@ -27,6 +27,7 @@ import {
 import { ShippingAddressSchema } from '@/lib/validator'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Image from 'next/image'
+import { isCatalogWebp } from '@/lib/catalog-image'
 import { useRouter, Link } from '@/i18n/routing'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useRef, useState } from 'react'
@@ -954,9 +955,10 @@ const CheckoutForm = ({
                             <div className='relative w-16 h-16'>
                               <Image
                                 src={item.image}
+                                unoptimized={isCatalogWebp(item.image)}
                                 alt={item.name}
                                 fill
-                                sizes='20vw'
+                                sizes='64px'
                                 style={{
                                   objectFit: 'contain',
                                 }}

@@ -196,8 +196,8 @@ export default async function AppLayout({
       suppressHydrationWarning
       style={
         {
-          '--primary': primaryHsl,
-          '--primary-foreground': hexForeground(setting.brand.primaryColor),
+          '--primary': '203 61% 32%',
+          '--primary-foreground': '204 60% 99%',
           '--brand': primaryHsl,
           '--brand-foreground': hexForeground(setting.brand.primaryColor),
           '--brand-accent': accentHsl,
@@ -206,7 +206,7 @@ export default async function AppLayout({
     >
       <body
         className={`min-h-screen ${geistSans.variable} ${geistMono.variable} ${cairo.variable} antialiased`}
-        style={{ fontFamily: fontStack(setting.brand.fontFamily) }}
+        style={{ fontFamily: fontStack(locale === 'ar' ? 'cairo' : 'geist') }}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ClientProviders

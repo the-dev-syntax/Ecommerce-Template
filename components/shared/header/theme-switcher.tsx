@@ -39,7 +39,7 @@ export default function ThemeSwitcher() {
       <DropdownMenuTrigger className='header-button h-[41px]'>
         {theme === 'dark' && isMounted ? (
           <div className='flex items-center gap-1'>
-            <Moon className='h-4 w-4' /> Dark <ChevronDownIcon />
+            <Moon className='h-4 w-4' /> {t('Dark')} <ChevronDownIcon />
           </div>
         ) : (
           <div className='flex items-center gap-1'>
@@ -63,12 +63,12 @@ export default function ThemeSwitcher() {
 
         <DropdownMenuRadioGroup
           value={color.name}
-          onValueChange={(value) => setColor(value, true)}
+          onValueChange={(value) => setColor(value)}
         >
           {availableColors.map((c) => (
             <DropdownMenuRadioItem key={c.name} value={c.name}>
               <div
-                style={{ backgroundColor: c.name }}
+                style={{ backgroundColor: 'hsl(' + c.root['--primary'] + ')' }}
                 className='h-4 w-4 mr-1 rounded-full'
               ></div>
 

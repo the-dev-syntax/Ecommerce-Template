@@ -1795,7 +1795,7 @@ const webPages: IWebPageInput[] = [
   {
     title: 'About Us',
     slug: 'about-us',
-    content: `Welcome to **${info.identity.publicNameEn}** (${info.identity.publicNameAr}), your trusted destination for dermatologist-inspired skincare, pharmacy essentials and everyday wellness. We are proud to bring you the **HDH Derma** range alongside carefully selected health, beauty and personal care products.
+    content: `Welcome to **${info.identity.publicNameEn}**, your trusted destination for dermatologist-inspired skincare, pharmacy essentials and everyday wellness. We are proud to bring you the **HDH Derma** range alongside carefully selected health, beauty and personal care products.
 
 ${info.copy.description}
 
@@ -1866,7 +1866,7 @@ HTTPS, tokenised payments, bcrypt password hashing, and regular security reviews
   {
     title: 'Conditions of Use',
     slug: 'conditions-of-use',
-    content: `By using the ${info.identity.publicNameEn} website (${info.identity.domain}) and placing orders, you agree to these conditions of use.
+    content: `${info.identity.legalNameEn} operates ${info.identity.publicNameEn}. By using the ${info.identity.publicNameEn} website (${info.identity.domain}) and placing orders, you agree to these conditions of use.
 
 ## 1. Accounts
 
@@ -1882,7 +1882,7 @@ We make every effort to display product information accurately. Colours and imag
 
 ## 4. Limitation of Liability
 
-${info.identity.publicNameEn} is not liable for indirect or consequential damages arising from use of the site or products, to the extent permitted by law.
+${info.identity.legalNameEn} is not liable for indirect or consequential damages arising from use of the site or products, to the extent permitted by law.
 
 ## 5. Governing Law
 
@@ -1916,13 +1916,15 @@ Approved refunds are issued to the original payment method. Processing times dep
 
 Contact ${info.contact.email} with your order number and reason. Our team will guide you through the process.
 
-${info.identity.publicNameEn} — ${info.contact.email}`,
+${info.identity.legalNameEn} — ${info.contact.email}`,
     isPublished: true,
   },
   {
     title: 'Shipping',
     slug: 'shipping',
     content: `## Shipping Policy
+
+${info.identity.legalNameEn}
 
 ## Delivery Areas
 

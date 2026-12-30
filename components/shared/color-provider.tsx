@@ -10,23 +10,12 @@ export function ColorProvider({
   ...props
 }: React.ComponentProps<typeof NextThemesProvider>) {
 
-  const { theme } = useTheme()
-
-  const { color, updateCssVariables } = useColorStore(theme)
-
-  React.useEffect(() => {
-    updateCssVariables()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, color])
-
-  return <NextThemesProvider {...props}>{children}</NextThemesProvider>
+  return <NextThemesProvider {...props}><Palette />{children}</NextThemesProvider>
 }
 
-/*
-the return of themeProvider looks like that :
-return (
-    <NextThemesProvider {...props}>
-      <NextThemesProvider {...props}>{children}</NextThemesProvider>
-    </NextThemesProvider>
-if we combined the two returns , , explain to me 
-*/
+function Palette() {
+  const { resolvedTheme } = useTheme()
+  const { updateCssVariables } = useColorStore(resolvedTheme)
+  React.useEffect(updateCssVariables, [updateCssVariables])
+  return null
+}

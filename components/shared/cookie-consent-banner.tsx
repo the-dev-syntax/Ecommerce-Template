@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from '@/i18n/routing'
-import { X, Cookie, ChevronDown, ChevronUp, Shield } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { X, ChevronDown, ChevronUp, Shield } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 type ConsentState = {
@@ -16,6 +17,7 @@ const CONSENT_KEY = 'ev-cookie-consent'
 const CONSENT_VERSION = '1.0'
 
 export default function CookieConsentBanner() {
+  const t = useTranslations()
   const [visible, setVisible] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
   const [consent, setConsent] = useState<ConsentState>({
@@ -60,32 +62,26 @@ export default function CookieConsentBanner() {
   return (
     <div
       role="dialog"
-      aria-modal="true"
-      aria-label="Cookie consent"
-      className="fixed bottom-0 left-0 right-0 z-[9999] p-4 md:p-6"
+      aria-label={t('Cookie consent')}
+      className="store-consent fixed bottom-0 left-0 right-0 z-[9999] pointer-events-none"
     >
-      <div className="absolute inset-0 bg-black/20 backdrop-blur-sm md:hidden" />
-      <div className="relative max-w-4xl mx-auto rounded-2xl border border-border bg-background shadow-2xl overflow-hidden">
-        <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-500" />
-        <div className="p-5 md:p-6">
-          <div className="flex items-start gap-3 mb-4">
-            <div className="mt-0.5 flex-shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900/40 p-2">
-              <Cookie className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-            </div>
+
+      <div className="relative pointer-events-auto max-w-xl border border-border bg-background shadow-lg max-h-[75dvh] overflow-y-auto">
+        <div className="h-0.5 w-full bg-primary" />
+        <div className="p-4">
+          <div className="flex items-start gap-3 mb-2">
             <div className="flex-1">
               <h2 className="font-semibold text-base md:text-lg leading-tight">
-                We value your privacy
+                {t('We value your privacy')}
               </h2>
               <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                We use cookies to enhance your browsing experience, analyse site traffic, and
-                personalise content. By clicking <strong>Accept All</strong>, you consent to our
-                use of cookies. Read our{' '}
+                {t('Optional cookies')}{' '}
                 <Link href="/page/privacy-policy" className="underline underline-offset-2 hover:text-foreground transition-colors">
-                  Privacy Policy
+                  {t('Privacy Policy')}
                 </Link>{' '}
-                and{' '}
+                ·{' '}
                 <Link href="/page/conditions-of-use" className="underline underline-offset-2 hover:text-foreground transition-colors">
-                  Terms of Use
+                  {t('Terms of Use')}
                 </Link>
                 .
               </p>
@@ -93,7 +89,7 @@ export default function CookieConsentBanner() {
             <button
               onClick={rejectAll}
               className="flex-shrink-0 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              aria-label="Close and reject optional cookies"
+              aria-label={t('Close and reject optional cookies')}
             >
               <X className="h-4 w-4" />
             </button>
@@ -101,72 +97,72 @@ export default function CookieConsentBanner() {
 
           <button
             onClick={() => setShowDetails((p) => !p)}
-            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
+            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
             aria-expanded={showDetails}
           >
             {showDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            {showDetails ? 'Hide' : 'Customise'} cookie preferences
+            {showDetails ? t('Hide preferences') : t('Cookie preferences')}
           </button>
 
           {showDetails && (
-            <div className="rounded-xl border border-border bg-muted/40 p-4 mb-4 space-y-3">
+            <div className="rounded-xl border border-border bg-muted/40 p-4 mb-2 space-y-3">
               <CookieToggle
                 id="necessary"
-                label="Strictly Necessary"
-                description="Required for the site to function. Cannot be disabled."
+                label={t('Strictly Necessary')}
+                description={t('Required for the site to function Cannot be disabled')}
                 checked={true}
                 disabled
               />
               <CookieToggle
                 id="analytics"
-                label="Analytics & Performance"
-                description="Help us understand how visitors interact with the site."
+                label={t('Analytics & Performance')}
+                description={t('Help us understand how visitors interact with the site')}
                 checked={consent.analytics}
                 onChange={(v) => setConsent((p) => ({ ...p, analytics: v }))}
               />
               <CookieToggle
                 id="marketing"
-                label="Marketing & Advertising"
-                description="Used to deliver personalised advertisements relevant to you."
+                label={t('Marketing & Advertising')}
+                description={t('Used to deliver personalised advertisements relevant to you')}
                 checked={consent.marketing}
                 onChange={(v) => setConsent((p) => ({ ...p, marketing: v }))}
               />
               <CookieToggle
                 id="preferences"
-                label="Preferences & Functionality"
-                description="Remember your settings such as language, currency, and theme."
+                label={t('Preferences & Functionality')}
+                description={t('Remember your settings such as language, currency, and theme')}
                 checked={consent.preferences}
                 onChange={(v) => setConsent((p) => ({ ...p, preferences: v }))}
               />
             </div>
           )}
 
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
             <Shield className="h-3.5 w-3.5 flex-shrink-0" />
             <span>
-              You may withdraw consent at any time via your browser settings. California residents:{' '}
+              {t('Withdraw consent')}{' '}
               <Link href="/page/privacy-policy#ccpa" className="underline hover:text-foreground">
-                CCPA rights
+                {t('CCPA rights')}
               </Link>
               .
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={rejectAll} className="sm:w-auto w-full rounded-full">
-              Reject Non-Essential
+          <div className="flex flex-wrap gap-2 justify-end">
+            <Button variant="outline" size="sm" onClick={rejectAll} className="flex-1 min-h-10 rounded-sm whitespace-normal h-auto">
+              {t('Reject Non-Essential')}
             </Button>
             {showDetails && (
-              <Button variant="outline" size="sm" onClick={saveCustom} className="sm:w-auto w-full rounded-full">
-                Save My Choices
+              <Button variant="outline" size="sm" onClick={saveCustom} className="flex-1 min-h-10 rounded-sm whitespace-normal h-auto">
+                {t('Save My Choices')}
               </Button>
             )}
             <Button
               size="sm"
               onClick={acceptAll}
-              className="sm:w-auto w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="flex-1 min-h-10 rounded-sm whitespace-normal h-auto bg-primary hover:bg-primary/90 text-primary-foreground"
             >
-              Accept All
+              {t('Accept All')}
             </Button>
           </div>
         </div>

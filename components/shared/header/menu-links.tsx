@@ -41,7 +41,7 @@ export default function HeaderMenuLinks({ menus }: { menus: MenuItem[] }) {
           href={menu.href}
           className={cn(
             'header-button !p-2',
-            isActive(menu.href) && 'bg-black/20 font-semibold'
+            isActive(menu.href) && 'underline underline-offset-4 font-medium'
           )}
         >
           {t.has(menu.name) ? t(menu.name) : menu.name}

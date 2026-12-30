@@ -1,58 +1,27 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
+
 import Image from 'next/image'
+import { isCatalogWebp } from '@/lib/catalog-image'
 import { useState } from 'react'
 
-const ImageHover = ({
-  src,
-  hoverSrc,
-  alt,
-}: {
+export default function ImageHover({ src, hoverSrc, alt }: {
   src: string
   hoverSrc: string
   alt: string
-}) => {
-  // `src`: The URL of the default image (string).
-  // `hoverSrc`: The URL of the image to display on hover (string).
-
-  const [isHovered, setIsHovered] = useState(false)
-
-  let hoverTimeout: any
-  const handleMouseEnter = () => {
-    hoverTimeout = setTimeout(() => setIsHovered(true), 1000) // 1 second delay
-  }
-
-  const handleMouseLeave = () => {
-    clearTimeout(hoverTimeout)
-    setIsHovered(false)
-  }
-
+}) {
+  const [hovered, setHovered] = useState(false)
+  const [loaded, setLoaded] = useState('')
+  const sizes = '(max-width: 767px) 45vw, (max-width: 1200px) 32vw, 320px'
   return (
-    <div
-      className='relative h-52'
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-    >
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        sizes='80vw'
-        className={`object-contain transition-opacity duration-500 ${
-          isHovered ? 'opacity-0' : 'opacity-100'
-        }`}
-      />
-      <Image
-        src={hoverSrc}
-        alt={alt}
-        fill
-        sizes='80vw'
-        className={`absolute inset-0 object-contain transition-opacity duration-500 ${
-          isHovered ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+    <div className="relative h-full" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      <Image src={src} unoptimized={isCatalogWebp(src)} alt={alt} fill sizes={sizes} className="object-contain" />
+      {(hovered || loaded === hoverSrc) && (
+        <Image src={hoverSrc} unoptimized={isCatalogWebp(hoverSrc)} alt="" fill sizes={sizes}
+          onLoad={() => setLoaded(hoverSrc)}
+          className="bg-white object-contain motion-safe:transition-opacity"
+          style={{ opacity: hovered && loaded === hoverSrc ? 1 : 0 }}
+        />
+      )}
     </div>
   )
 }
-
-export default ImageHover

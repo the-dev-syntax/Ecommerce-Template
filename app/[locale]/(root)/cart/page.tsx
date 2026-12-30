@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/hooks/use-toast'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
+import { isCatalogWebp } from '@/lib/catalog-image'
 import { Link, useRouter } from '@/i18n/routing'
 import React, { useEffect, useRef } from 'react'
 
@@ -86,20 +87,21 @@ export default function CartPage() {
                   {t('Shopping Cart')}
                 </CardHeader>
                 <CardContent className='p-4'>
-                  <div className='flex justify-end border-b mb-4'>{t('Price')}</div>
+                  <div className='hidden md:flex justify-end border-b mb-4'>{t('Price')}</div>
 
                   {items.map((item) => (
                     <div
                       key={item.clientId}
-                      className='flex flex-col md:flex-row justify-between py-4 border-b gap-4'
+                      className='grid grid-cols-[minmax(0,28%)_1fr] md:flex md:flex-row justify-between py-4 border-b gap-3'
                     >
                       <Link href={`/product/${item.slug}`}>
-                        <div className='relative w-40 h-40'>
+                        <div className='relative aspect-square w-full max-w-24 md:max-w-none md:w-40 bg-white'>
                           <Image
                             src={item.image}
+                            unoptimized={isCatalogWebp(item.image)}
                             alt={item.name}
                             fill
-                            sizes='20vw'
+                            sizes='(max-width: 767px) 96px, 160px'
                             style={{
                               objectFit: 'contain',
                             }}
@@ -107,10 +109,10 @@ export default function CartPage() {
                         </div>
                       </Link>
 
-                      <div className='flex-1 space-y-4'>
+                      <div className='flex-1 min-w-0 space-y-3'>
                         <Link
                           href={`/product/${item.slug}`}
-                          className='text-lg hover:no-underline  '
+                          className='text-base md:text-lg hover:no-underline'
                         >
                           {item.name}
                         </Link>
@@ -120,22 +122,20 @@ export default function CartPage() {
                             {item.variantLabel}
                           </p>
                         )}
+                        {!item.variantLabel && item.color && (
+                          <p className='text-sm'>{t('Color')}: {item.color}</p>
+                        )}
+                        {!item.variantLabel && item.size && (
+                          <p className='text-sm'>{t('Size')}: {item.size}</p>
+                        )}
                         <div>
-                          <p className='text-sm'>
-                            <span className='font-bold'>{t('Color')}: </span>{' '}
-                            {item.color}
-                          </p>
-                          <p className='text-sm'>
-                            <span className='font-bold'>{t('Size')}: </span>{' '}
-                            {item.size}
-                          </p>
                           {item.returnPolicy === 'final_sale' && (
                             <p className='text-destructive text-xs'>
                               {t('Final sale items cannot be returned or refunded')}
                             </p>
                           )}
                         </div>
-                        <div className='flex gap-2 items-center'>
+                        <div className='flex flex-wrap gap-2 items-center'>
                           <Select
                             value={item.quantity.toString()}
                             onValueChange={(value) => {
@@ -185,8 +185,8 @@ export default function CartPage() {
                           </Button>
                         </div>
                       </div>
-                      <div>
-                        <p className='text-right'>
+                      <div className='col-span-full'>
+                        <p className='text-end'>
                           {item.quantity > 1 && (
                             <>
                               {item.quantity} x{' '}

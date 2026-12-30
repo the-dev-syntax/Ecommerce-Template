@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { Link } from '@/i18n/routing'
-import { ChevronDownIcon } from 'lucide-react'
+import { UserRound } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { SignOutButton } from '../signOutButton'
   
@@ -25,16 +25,11 @@ export default async function UserButton() {
     <div className='flex gap-2 items-center'>
       <DropdownMenu>
         <DropdownMenuTrigger className='header-button' asChild>
-          <div className='flex items-center'>
-            <div className='flex flex-col text-xs text-left'>
-              <span>
-                {t('Hello')},{' '}
-                {session ? session.user.name : t('sign in')}
-              </span>
-              <span className='font-bold'>{t('Account & Orders')}</span>
-            </div>
-             <ChevronDownIcon />
-          </div>
+          <button type='button' className='flex items-center gap-2 min-h-11'>
+            <UserRound className='size-5 stroke-[1.5]' />
+            <span className='text-sm truncate max-w-28 first-letter:uppercase'>{session ? session.user.name : t('sign in')}</span>
+            <span className='sr-only'>{t('Account & Orders')}</span>
+          </button>
         </DropdownMenuTrigger>
         {session ? (
           <DropdownMenuContent className='w-56' align='end' forceMount>

@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { isCatalogWebp } from '@/lib/catalog-image'
 import { Link } from '@/i18n/routing'
 import React from 'react'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
@@ -42,7 +43,8 @@ const ProductCard = ({
             src={images[0]}
             alt={product.name}
             fill
-            sizes="80vw"
+            sizes="(max-width: 767px) 45vw, (max-width: 1200px) 32vw, 320px"
+            unoptimized={isCatalogWebp(images[0])}
             className="object-contain"
           />
         )}
@@ -64,10 +66,10 @@ const ProductCard = ({
       >
         {product.name}
       </Link>
-      <div className="flex gap-2 justify-center">
+      {product.numReviews > 0 && <div className="flex flex-wrap gap-2 justify-center">
         <Rating rating={product.avgRating} />
         <span>({formatNumber(product.numReviews)})</span>
-      </div>
+      </div>}
 
       <ProductPrice
         isDeal={product.tags.includes('todays-deal')}
@@ -120,7 +122,7 @@ const ProductCard = ({
       )}
     </div>
   ) : (
-    <Card className="flex h-full min-w-0 flex-col">
+    <Card className="store-product flex h-full min-w-0 flex-col">
       <CardHeader className="p-3">
         <ProductImage />
       </CardHeader>

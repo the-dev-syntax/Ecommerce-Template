@@ -18,7 +18,7 @@ export default function CheckoutFooter() {
       <p>
         {t.rich('needHelp', {
           helpLink: (chunks) => (
-            <Link href='/page/help' className='link'>
+            <Link href='/page/contact-us' className='link'>
               {chunks}
             </Link>
           ),
@@ -61,7 +61,7 @@ export default function CheckoutFooter() {
 /*
 <div className='border-t-2 space-y-2 my-4 py-4'>
       <p>
-        Need help? Check our <Link href='/page/help'>Help Center</Link> or{' '}
+        Need help? Check our <Link href='/page/contact-us'>Help Center</Link> or{' '}
         <Link href='/page/contact-us'>Contact Us</Link>{' '}
       </p>
       <p>

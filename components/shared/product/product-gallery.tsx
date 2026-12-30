@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import { isCatalogWebp } from '@/lib/catalog-image'
 import { ImageOffIcon } from 'lucide-react'
 import Zoom from 'react-medium-image-zoom'
 import 'react-medium-image-zoom/dist/styles.css'
@@ -24,6 +25,7 @@ export default function ProductGallery({
             <div className="relative aspect-square w-full max-h-[500px]">
               <Image
                 src={currentImage}
+                unoptimized={isCatalogWebp(currentImage)}
                 alt={name}
                 fill
                 sizes="(min-width: 768px) 40vw, 94vw"
