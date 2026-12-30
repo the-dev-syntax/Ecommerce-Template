@@ -166,6 +166,13 @@ Operational references:
   layout no longer imports `next/font/google`, so dev/build do not depend on
   `fonts.gstatic.com` (which broke Turbopack dev with an internal font module
   error). The admin `brand.fontFamily` setting still drives the font stack.
+- **Inventory reconciliation and drift check**: Admin → Inventory shows
+  per-variant available stock, held reservations, paid sales (net of restocks)
+  and ledger-expected stock, with a list of drift issues. The read-only
+  `/api/cron/inventory-reconciliation` endpoint (scheduled hourly by
+  `.github/workflows/store-maintenance.yml`) returns `503` and logs structured
+  issues when stock totals, sales counters, reservation state/quantities,
+  expiry, product/variant references or the adjustment ledger diverge.
 - **Catalogue sync inventory safety**: `lib/inventory/sync-catalogue.ts` now
   treats product information and inventory as separate paths. Ordinary
   `sync:production-catalogue` updates metadata (matched by stable variant ID,

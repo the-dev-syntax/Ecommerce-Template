@@ -231,7 +231,9 @@ These are present and covered by automated tests or code review. They still need
 - [ ] **PR-43 — Add CAPTCHA/bot protection** on sign-up and contact flows if abuse appears (rate limits exist; no CAPTCHA).
 - [x] **PR-44 — Add a contact form with spam protection** (currently contact is a CMS page only).
 - [ ] **PR-45 — Add saved-address UX review and address validation** (Saudi national address format, phone normalization) end-to-end.
-- [ ] **PR-46 — Add inventory reconciliation report** (stock vs reservations vs sold) and a scheduled drift check.
+- [x] **PR-46 — Add inventory reconciliation report** (stock vs reservations vs sold) and a scheduled drift check.
+  - Done: Admin → Inventory now shows per-variant `stock` (available), `reserved` (held stock reservations), `sold` (paid order units net of restocks), ledger-expected stock and drift issues. The reconciliation checks product totals against variant sums, `numSales` against paid order units, reservation/order state and quantities, expired holds, missing products/variants and stock against the inventory adjustment ledger.
+  - Scheduled check: `/api/cron/inventory-reconciliation` runs read-only, returns 503 and logs structured drift details when issues exist; added to `.github/workflows/store-maintenance.yml` hourly (`17 * * * *`). Server action to adjust/restock stock unchanged.
 - [ ] **PR-47 — Add shipping-carrier integration or document manual fulfilment** clearly (tracking number, carrier, customer notification).
 - [ ] **PR-48 — Review multi-currency rounding and tax display** with real rates and VAT-inclusive/exclusive settings.
 - [ ] **PR-49 — Review the remaining “suspected” races** (checkout state-machine edges, rate changes, variant substitution) with runtime reproduction before changing behaviour.

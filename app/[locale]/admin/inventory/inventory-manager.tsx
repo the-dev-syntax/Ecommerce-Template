@@ -29,10 +29,33 @@ import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import { adjustInventory } from '@/lib/actions/inventory.actions'
 import type {
+  InventoryReconciliationIssue,
+  InventoryReconciliationReport,
+} from '@/lib/inventory/reconciliation'
+import type {
   ProductExpiryAlertStatus,
   ProductExpiryStatus,
 } from '@/lib/product-expiry'
 import { formatId } from '@/lib/utils'
+
+const ISSUE_LABEL_KEYS: Record<
+  InventoryReconciliationIssue['code'],
+  string
+> = {
+  stock_total_mismatch: 'Product total differs from the sum of variant stock',
+  ledger_mismatch: 'Stock differs from the inventory ledger',
+  sales_mismatch: 'Recorded sales differ from paid order units',
+  negative_stock: 'Stock cannot be negative',
+  missing_product: 'Order or reservation references a missing product',
+  unknown_variant: 'Order or reservation references a missing variant',
+  reservation_missing_order: 'Reservation references a missing order',
+  reservation_state_mismatch:
+    'Reservation state does not match its order',
+  reservation_quantity_mismatch:
+    'Reserved quantity does not match the order items',
+  expired_reservation: 'Reservation has expired but is still held',
+  missing_reservation: 'Open unpaid order has no active reservation',
+}
 
 type InventoryProduct = {
   _id: string
@@ -89,11 +112,13 @@ export default function InventoryManager({
   lowStock,
   expiryAlerts,
   adjustments,
+  reconciliation,
 }: {
   products: InventoryProduct[]
   lowStock: LowStockRow[]
   expiryAlerts: ExpiryAlertRow[]
   adjustments: AdjustmentRow[]
+  reconciliation: InventoryReconciliationReport
 }) {
   const t = useTranslations()
   const router = useRouter()
@@ -322,6 +347,152 @@ export default function InventoryManager({
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('Inventory reconciliation')}</CardTitle>
+          <p className='text-muted-foreground text-sm'>
+            {t(
+              'Compare available stock, active reservations and sold units to detect drift'
+            )}
+          </p>
+        </CardHeader>
+        <CardContent className='space-y-4'>
+          <div className='grid gap-3 sm:grid-cols-4'>
+            {[
+              { label: t('Stock'), value: reconciliation.summary.stock },
+              { label: t('Reserved'), value: reconciliation.summary.reserved },
+              { label: t('Sold'), value: reconciliation.summary.sold },
+              { label: t('Issues'), value: reconciliation.summary.issues },
+            ].map((item) => (
+              <div key={item.label} className='rounded-md border p-3'>
+                <div className='text-muted-foreground text-xs'>
+                  {item.label}
+                </div>
+                <div className='text-2xl font-semibold'>{item.value}</div>
+              </div>
+            ))}
+          </div>
+
+          {reconciliation.issues.length === 0 ? (
+            <p className='text-sm text-green-700 dark:text-green-400'>
+              {t('No inventory drift detected')}
+            </p>
+          ) : (
+            <div className='space-y-2'>
+              <h3 className='font-medium'>
+                {t('Reconciliation issues')} ({reconciliation.issues.length})
+              </h3>
+              <div className='overflow-x-auto'>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('Product')}</TableHead>
+                      <TableHead>{t('Variant')}</TableHead>
+                      <TableHead>{t('Issues')}</TableHead>
+                      <TableHead className='text-end'>
+                        {t('Expected')}
+                      </TableHead>
+                      <TableHead className='text-end'>{t('Actual')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {reconciliation.issues.map((issue, index) => (
+                      <TableRow
+                        key={`${issue.code}-${issue.productId}-${issue.variantId}-${issue.orderId ?? ''}-${index}`}
+                      >
+                        <TableCell>
+                          {issue.productName || issue.productId}
+                          {issue.orderId ? (
+                            <Link
+                              href={`/admin/orders/${issue.orderId}`}
+                              className='block text-xs underline'
+                            >
+                              {formatId(issue.orderId)}
+                            </Link>
+                          ) : null}
+                        </TableCell>
+                        <TableCell>
+                          {issue.variantLabel ||
+                            issue.sku ||
+                            issue.variantId ||
+                            t('Default')}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant='destructive'>
+                            {t(ISSUE_LABEL_KEYS[issue.code])}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className='text-end'>
+                          {issue.expected ?? '—'}
+                        </TableCell>
+                        <TableCell className='text-end'>
+                          {issue.actual ?? '—'}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
+
+          <div className='space-y-2'>
+            <h3 className='font-medium'>
+              {t('Stock, reservations and sales')}
+            </h3>
+            <div className='max-h-96 overflow-auto'>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('Product')}</TableHead>
+                    <TableHead>{t('Variant')}</TableHead>
+                    <TableHead className='text-end'>{t('Stock')}</TableHead>
+                    <TableHead className='text-end'>{t('Reserved')}</TableHead>
+                    <TableHead className='text-end'>{t('Sold')}</TableHead>
+                    <TableHead className='text-end'>
+                      {t('Expected stock')}
+                    </TableHead>
+                    <TableHead>{t('Status')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reconciliation.rows.map((row) => (
+                    <TableRow key={row.key}>
+                      <TableCell>
+                        <Link
+                          href={`/admin/products/${row.productId}`}
+                          className='underline'
+                        >
+                          {row.productName}
+                        </Link>
+                      </TableCell>
+                      <TableCell>
+                        {row.variantLabel || row.sku || t('Default')}
+                      </TableCell>
+                      <TableCell className='text-end'>{row.stock}</TableCell>
+                      <TableCell className='text-end'>
+                        {row.reserved}
+                      </TableCell>
+                      <TableCell className='text-end'>{row.sold}</TableCell>
+                      <TableCell className='text-end'>
+                        {row.expectedStock ?? '—'}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={row.healthy ? 'secondary' : 'destructive'}
+                        >
+                          {row.healthy ? t('Healthy') : t('Issues')}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

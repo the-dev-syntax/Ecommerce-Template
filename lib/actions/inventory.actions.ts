@@ -8,6 +8,7 @@ import { connectToDatabase } from '@/lib/db'
 import InventoryAdjustment from '@/lib/db/models/inventory-adjustment.model'
 import Product from '@/lib/db/models/product.model'
 import { recordInventoryAdjustment } from '@/lib/inventory/adjustments'
+import { reconcileInventory } from '@/lib/inventory/reconciliation-service'
 import {
   getExpiryAlerts,
   getExpiryWarningCutoff,
@@ -129,6 +130,11 @@ export async function getInventoryOverview() {
     })),
     adjustments: JSON.parse(JSON.stringify(adjustments)),
   }
+}
+
+export async function getInventoryReconciliation() {
+  requireAdmin(await auth())
+  return reconcileInventory()
 }
 
 export async function getExpiryAlertCounts() {

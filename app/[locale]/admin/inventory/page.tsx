@@ -1,13 +1,19 @@
 import { getTranslations } from 'next-intl/server'
 
-import { getInventoryOverview } from '@/lib/actions/inventory.actions'
+import {
+  getInventoryOverview,
+  getInventoryReconciliation,
+} from '@/lib/actions/inventory.actions'
 import InventoryManager from './inventory-manager'
 
 export const dynamic = 'force-dynamic'
 
 export default async function InventoryPage() {
   const t = await getTranslations()
-  const data = await getInventoryOverview()
+  const [data, reconciliation] = await Promise.all([
+    getInventoryOverview(),
+    getInventoryReconciliation(),
+  ])
 
   return (
     <main className='mx-auto max-w-6xl space-y-4 p-4'>
@@ -19,7 +25,7 @@ export default async function InventoryPage() {
           )}
         </p>
       </div>
-      <InventoryManager {...data} />
+      <InventoryManager {...data} reconciliation={reconciliation} />
     </main>
   )
 }

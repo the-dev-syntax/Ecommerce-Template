@@ -39,11 +39,35 @@ test('maintenance authentication, read-only checks and failure reporting', async
   })
   stub('../lib/orders/stock-reservations', { releaseExpiredReservations: run })
   stub('../lib/zatca/service', { processZatcaQueue: run })
+  let inventoryHealthy = true
+  stub('../lib/inventory/reconciliation-service', {
+    reconcileInventory: async () => {
+      calls++
+      return {
+        healthy: inventoryHealthy,
+        summary: { issues: inventoryHealthy ? 0 : 1 },
+        issues: inventoryHealthy
+          ? []
+          : [
+              {
+                code: 'ledger_mismatch',
+                productId: 'p1',
+                productName: 'Soap',
+                slug: 'soap',
+                variantId: 'v1',
+                sku: 'SOAP-1',
+                variantLabel: 'SOAP-1',
+              },
+            ],
+      }
+    },
+  })
   const payment = await import('../app/api/cron/payment-recovery/route')
   const routes = [
     payment,
     await import('../app/api/cron/stock-reservations/route'),
     await import('../app/api/cron/zatca/route'),
+    await import('../app/api/cron/inventory-reconciliation/route'),
   ]
   const request = (method: string, token = 'local-job') =>
     new NextRequest('http://localhost/api/cron/test', {
@@ -65,7 +89,14 @@ test('maintenance authentication, read-only checks and failure reporting', async
   const readiness = await import('../app/api/cron/readiness/route')
   assert.equal(readiness.GET(request('GET')).status, 204)
   assert.equal(readiness.GET(request('GET', 'bad')).status, 401)
-  assert.equal(calls, 3)
+  assert.equal(calls, 4)
+  inventoryHealthy = false
+  const inventoryDrift = await (
+    await import('../app/api/cron/inventory-reconciliation/route')
+  ).GET(request('GET'))
+  assert.equal(inventoryDrift.status, 503)
+  assert.equal((await inventoryDrift.json()).healthy, false)
+  inventoryHealthy = true
   recoveries = [{ outcome: 'refunded' }, { outcome: 'already_refunded' }, { outcome: 'in_progress' }]
   assert.equal((await payment.GET(request('GET'))).status, 200)
   recoveries = [{ outcome: 'retry' }, { outcome: 'manual_review' }]

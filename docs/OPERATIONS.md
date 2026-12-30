@@ -13,6 +13,7 @@
 | `/api/cron/stock-reservations` | every 10 min | Release expired stock holds and cancel abandoned pending orders |
 | `/api/cron/payment-recovery` | every 10 min | Retry pending provider refunds + reconcile captured PayPal orders |
 | `/api/cron/zatca` | every 15 min | Retry pending ZATCA invoice/credit-note submissions |
+| `/api/cron/inventory-reconciliation` | hourly (`17 * * * *`) | Compare stock, active reservations, paid sales and the inventory ledger; return 503 and log drift when any mismatch is found |
 
 All cron routes require `Authorization: Bearer $CRON_SECRET` (Vercel Cron adds
 it automatically when `CRON_SECRET` is configured) and return 401/503 without
@@ -37,7 +38,9 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://www.hdhderma.com/api/cron/p
   5xx rate, failed webhook events (`PaymentEvent.status = failed`), cron
   non-200 responses, `manual_review` orders (`status: 'manual_review'`), and
   ZATCA submissions failing repeatedly.
-- Add the three cron endpoints and `/api/health` to uptime checks.
+- Add the cron endpoints and `/api/health` to uptime checks. Inventory
+  reconciliation drift is reported through `/api/cron/inventory-reconciliation`
+  (503 on drift, with details also shown in Admin → Inventory).
 
 ## Redis / Upstash outage matrix (`lib/rate-limit.ts`)
 
