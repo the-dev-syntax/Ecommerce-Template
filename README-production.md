@@ -119,7 +119,7 @@ These are present and covered by automated tests or code review. They still need
 
 ### 1.6 Cron and background jobs
 
-- [ ] **PR-14 — Activate store maintenance.** Set GitHub Actions repository secret `CRON_SECRET` to match Vercel Production. Enable Actions and merge `.github/workflows/store-maintenance.yml` into the default branch. Confirm the production host serves the endpoints directly, check runner minutes and enable failed-workflow notifications. Use only one scheduler.
+- [x] **PR-14 — Activate store maintenance.** Netlify hdh-store-scheduler runs all four jobs. See docs/OPERATIONS.md for deployment and verification.
   - `/api/cron/stock-reservations` (releases expired stock holds; run every 5–15 min).
   - `/api/cron/payment-recovery` (retries provider refunds; run every 5–15 min).
   - `/api/cron/zatca` (retries ZATCA submissions; run every 15 min).
@@ -234,7 +234,7 @@ These are present and covered by automated tests or code review. They still need
 - [ ] **PR-45 — Add saved-address UX review and address validation** (Saudi national address format, phone normalization) end-to-end.
 - [x] **PR-46 — Add inventory reconciliation report** (stock vs reservations vs sold) and a scheduled drift check.
   - Done: Admin → Inventory now shows per-variant `stock` (available), `reserved` (held stock reservations), `sold` (paid order units net of restocks), ledger-expected stock and drift issues. The reconciliation checks product totals against variant sums, `numSales` against paid order units, reservation/order state and quantities, expired holds, missing products/variants and stock against the inventory adjustment ledger.
-  - Scheduled check: `/api/cron/inventory-reconciliation` runs read-only, returns 503 and logs structured drift details when issues exist; added to `.github/workflows/store-maintenance.yml` hourly (`17 * * * *`). Server action to adjust/restock stock unchanged.
+  - Scheduled check: `/api/cron/inventory-reconciliation` runs read-only, returns 503 and logs structured drift details when issues exist; added to `ops/netlify-scheduler` hourly (`17 * * * *`). Server action to adjust/restock stock unchanged.
 - [ ] **PR-47 — Add shipping-carrier integration or document manual fulfilment** clearly (tracking number, carrier, customer notification).
 - [ ] **PR-48 — Review multi-currency rounding and tax display** with real rates and VAT-inclusive/exclusive settings.
 - [ ] **PR-49 — Review the remaining “suspected” races** (checkout state-machine edges, rate changes, variant substitution) with runtime reproduction before changing behaviour.
@@ -334,7 +334,7 @@ Use staging credentials. Never run destructive seeds against production.
 | T-L8 | Refund | Refund the live test order | Gateway refund + credit note + email |
 | T-L9 | Recovery | Controlled unfulfillable payment | Automatic refund/manual review |
 | T-L10 | Webhook | Replay live webhook | Idempotent, no double effect |
-| T-L11 | Cron | Observe scheduled runs in logs | All three run successfully |
+| T-L11 | Cron | Observe scheduled runs in logs | All four run successfully |
 | T-L12 | Rate limits | Sign-in/OTP/cart/currency abuse | Limits trigger with real IP |
 | T-L13 | ZATCA | Open/print invoice, check QR/status | Reported correctly |
 | T-L14 | Account switch | Two live accounts, one browser | No cart/address leakage |

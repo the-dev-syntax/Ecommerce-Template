@@ -2,11 +2,9 @@
 
 ## Scheduled jobs
 
-GitHub Actions runs `.github/workflows/store-maintenance.yml` on the default
-branch (main), targeting https://www.hdhderma.com. Keep Actions enabled,
-monitor runner minutes and keep this as the sole scheduler. Scheduled
-workflows can be delayed or dropped. Use the admin dashboard to check
-actual completion times.
+Netlify project hdh-store-scheduler runs the four functions under ops/netlify-scheduler against https://www.hdhderma.com only. Keep one scheduler. GitHub Actions is manual readiness only. Check Netlify team credit usage alongside the beta project.
+
+To update, copy only the tracked contents of ops/netlify-scheduler into a clean folder outside the app. From there run `netlify link --id 5d83d4a9-bcd4-485d-91f4-93fb7356932c` and `netlify deploy --remote --prod --yes`. The remote build runs simulated tests and requires a live readiness 204 before publishing. Verify the four schedules on the published deploy. Pushing the app alone does not update Netlify.
 
 | Route | Schedule (UTC) | Purpose |
 |---|---|---|
@@ -15,16 +13,15 @@ actual completion times.
 | `/api/cron/zatca` | every 15 min | Retry pending ZATCA invoice/credit-note submissions |
 | `/api/cron/inventory-reconciliation` | hourly (`17 * * * *`) | Compare stock, active reservations, paid sales and the inventory ledger; return 503 and log drift when any mismatch is found |
 
-Set GitHub's repository secret CRON_SECRET to match the production server.
-The workflow sends an Authorization bearer header. Requests without valid
+Set CRON_SECRET in the scheduler project (Production builds and functions) and GitHub repository secrets to match the live server. Never add database or payment keys to the scheduler.
+Each caller sends an Authorization bearer header. Requests without valid
 credentials cannot acquire a lease. Manual workflow dispatch performs only
 a read-only readiness check (204). Never use a job URL as an uptime probe.
 
 Each authenticated job takes a five-minute lease before executing. An
-overlap returns 409. Only DNS or connection failures get one automatic
-retry. If a run times out, inspect its status before retrying. A completed
+overlap returns 409. The timer waits 22 seconds without retrying. If a run times out, inspect its status before retrying. A completed
 job must return 200 and the matching X-Maintenance-Job response header.
-The workflow summary records network and authentication failures as well.
+Check Netlify function logs for network and authentication failures before the store receives a job.
 
 Admin → Overview shows the latest status, HTTP failure and last success.
 The panel checks once per minute while visible and when reopened. Failed
@@ -37,7 +34,7 @@ so previews without a scheduler will show no runs.
 MongoDB maintenance_jobs holds the last 256 attempts per job. It stores
 IDs, times, outcomes and HTTP status only. If a worker disappears, the
 next owner records the abandoned attempt as interrupted. If monitoring
-storage is unavailable the job fails closed. Check Actions, host logs,
+storage is unavailable the job fails closed. Check Netlify, host logs,
 database connectivity, the configured secret and ZATCA_ENV as applicable.
 After restoring service, verify fresh successful timestamps for all jobs.
 

@@ -73,7 +73,7 @@ Operational references:
   policies.
 - `middleware.ts` — locale routing, auth guards, admin MFA gate, maintenance
   mode gate.
-- `.github/workflows/store-maintenance.yml` — scheduled maintenance jobs.
+- `ops/netlify-scheduler` — scheduled maintenance jobs.
 - `messages/*.json` — en-US / ar / fr copy (key sets are checked in CI).
 
 ## Changes made in this completion pass
@@ -170,7 +170,7 @@ Operational references:
   per-variant available stock, held reservations, paid sales (net of restocks)
   and ledger-expected stock, with a list of drift issues. The read-only
   `/api/cron/inventory-reconciliation` endpoint (scheduled hourly by
-  `.github/workflows/store-maintenance.yml`) returns `503` and logs structured
+  `ops/netlify-scheduler`) returns `503` and logs structured
   issues when stock totals, sales counters, reservation state/quantities,
   expiry, product/variant references or the adjustment ledger diverge.
 - **Catalogue sync inventory safety**: `lib/inventory/sync-catalogue.ts` now
@@ -196,12 +196,7 @@ Operational references:
   `resolveStoreAddress` while preserving admin overrides, and currency,
   payment method and sort labels are translated where displayed. Global error
   fallback text is localized by document language.
-- **Hobby-plan test deployments**: `vercel.json` is temporarily removed
-  because Vercel Hobby rejects the production sub-daily cron schedules at
-  deploy time. Restore a `vercel.json` `crons` array with the three schedules
-  documented in `docs/OPERATIONS.md` (Pro plan or external scheduler) before
-  public launch; the cron routes can still be triggered manually with
-  `CRON_SECRET`.
+- **Live maintenance** runs on Netlify. Keep additional timers disabled.
 - **Database safety**: `lib/db/index.ts`, `scripts/sync-production-catalogue.ts`
   and `scripts/check-production-env.ts` now require `MONGODB_URI` to include an
   explicit database name (`lib/mongo-uri.ts`) so a URI without a path cannot

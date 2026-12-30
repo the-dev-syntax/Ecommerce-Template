@@ -2,64 +2,25 @@ name: Store maintenance
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
-    - cron: '6,21,36,51 * * * *'
-    - cron: '17 * * * *'
 
 permissions: {}
 
 jobs:
-  run:
+  readiness:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    concurrency:
-      group: store-maintenance-${{ github.event.schedule }}
-      cancel-in-progress: false
+    timeout-minutes: 2
     env:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
-      SCHEDULE: ${{ github.event.schedule }}
     steps:
-      - name: Run authenticated maintenance
+      - name: Verify live credentials without running maintenance
         shell: bash
         run: |
           set -euo pipefail
-          : "${CRON_SECRET:?Configure the matching production CRON_SECRET in GitHub Actions}"
-          expected=200
-          case "$SCHEDULE" in
-            '3,13,23,33,43,53 * * * *') jobs=(payment-recovery stock-reservations) ;;
-            '6,21,36,51 * * * *') jobs=(zatca) ;;
-            '17 * * * *') jobs=(inventory-reconciliation) ;;
-            '') jobs=(readiness); expected=204 ;;
-            *) exit 1 ;;
-          esac
-          failed=0
-          for job in "${jobs[@]}"; do
-            # Only repeat DNS/connect failures. A timeout may have run the job.
-            result=unreachable
-            for attempt in 1 2; do
-              if result=$(curl --silent --show-error --connect-timeout 8 --max-time 90 \
-                  --output /dev/null --write-out '%{http_code}:%header{x-maintenance-job}' \
-                  --header "Authorization: Bearer $CRON_SECRET" \
-                  "https://www.hdhderma.com/api/cron/$job"); then
-                break
-              else
-                code=$?
-                result=unreachable
-                if [[ "$attempt" == 1 && ( "$code" == 6 || "$code" == 7 ) ]]; then
-                  sleep 3
-                else
-                  break
-                fi
-              fi
-            done
-            status=${result%%:*}
-            echo "$job HTTP $status" | tee -a "$GITHUB_STEP_SUMMARY"
-            # Reject HTML fallback pages or responses from a different route.
-            if [[ "$status" != "$expected" || ( "$job" != readiness && "$result" != "200:$job" ) ]]; then
-              echo "::error::$job failed"
-              failed=1
-            fi
-          done
-          exit "$failed"
+          : "${CRON_SECRET:?Missing repository secret}"
+          status=$(curl --silent --show-error --connect-timeout 8 --max-time 30 \
+            --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            https://www.hdhderma.com/api/cron/readiness)
+          echo "Readiness HTTP $status" >> "$GITHUB_STEP_SUMMARY"
+          [[ "$status" == 204 ]]

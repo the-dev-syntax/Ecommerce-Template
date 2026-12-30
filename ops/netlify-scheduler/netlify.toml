@@ -1,0 +1,7 @@
+[build]
+  command = "node --test scheduler.test.mjs && node verify.mjs"
+  publish = "public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
