@@ -1,14 +1,12 @@
-import { maintenanceDenial, checkMaintenance } from '@/lib/cron-auth'
-import { NextRequest, NextResponse } from 'next/server'
+import { maintenanceHandler } from '@/lib/maintenance/handler'
+import { checkMaintenance } from '@/lib/cron-auth'
+import { NextResponse } from 'next/server'
 
 import { releaseExpiredReservations } from '@/lib/orders/stock-reservations'
 
 export const HEAD = checkMaintenance
 
-export async function GET(req: NextRequest) {
-  const denial = maintenanceDenial(req)
-  if (denial) return denial
-
+export const GET = maintenanceHandler('stock-reservations', async () => {
   const released = await releaseExpiredReservations()
   return NextResponse.json({ released })
-}
+})

@@ -123,6 +123,7 @@ These are present and covered by automated tests or code review. They still need
   - `/api/cron/stock-reservations` (releases expired stock holds; run every 5–15 min).
   - `/api/cron/payment-recovery` (retries provider refunds; run every 5–15 min).
   - `/api/cron/zatca` (retries ZATCA submissions; run every 15 min).
+  - `/api/cron/inventory-reconciliation` (hourly). Check all four last-success timestamps in Admin → Overview.
   - Test: each route returns 401/503 without `Authorization: Bearer $CRON_SECRET` and 200 with it; confirm successful scheduled runs in logs.
 - [x] **PR-15 — Confirm QStash is either used or removed.** `@upstash/qstash` and `QSTASH_*` variables exist but no code imports QStash. Remove the unused dependency/variables or wire it deliberately.
   - Test: dependency/env audit matches the chosen design.

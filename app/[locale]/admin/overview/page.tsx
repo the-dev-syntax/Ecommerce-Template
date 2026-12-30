@@ -1,3 +1,4 @@
+import MaintenancePanel from './maintenance-panel'
 import OverviewReport from './overview-report'
 import { auth } from '@/auth'
 import { getTranslations } from 'next-intl/server'
@@ -18,10 +19,10 @@ const DashboardPage = async (props: {
     throw new Error('Admin permission required')
 
   return (
-    <OverviewReport
-      fromParam={searchParams.from}
-      toParam={searchParams.to}
-    />
+    <>
+      <MaintenancePanel />
+      <OverviewReport fromParam={searchParams.from} toParam={searchParams.to} />
+    </>
   )
 }
 

@@ -299,11 +299,11 @@ export async function processZatcaQueue(limit = 5) {
   try {
     environment = getZatcaEnvironment()
   } catch {
-    return
+    return 'unconfigured'
   }
 
   const lock = await acquireLock(environment)
-  if (!lock) return
+  if (!lock) return 'busy'
 
   try {
     for (let index = 0; index < limit; index++) {
@@ -334,7 +334,7 @@ export async function processZatcaQueue(limit = 5) {
       const invoice = await Invoice.findById(submission.invoiceId).lean()
       if (!invoice) {
         await markTerminalFailure(submission, new Error('Invoice not found'))
-        break
+        return 'failed'
       }
 
       const state = lock.state
@@ -359,12 +359,13 @@ export async function processZatcaQueue(limit = 5) {
 
         // Rejected/failed submissions preserve ICV/PIH and signed XML so the
         // admin can retry the same document without creating a new chain entry.
-        break
+        return 'failed'
       } catch (error) {
         await scheduleRetry(submission, error)
-        break
+        return 'failed'
       }
     }
+    return 'complete'
   } finally {
     await releaseLock(lock.key, lock.owner)
   }

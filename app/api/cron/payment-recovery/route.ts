@@ -1,16 +1,14 @@
+import { maintenanceHandler } from '@/lib/maintenance/handler'
 import { logger } from '@/lib/logger'
-import { maintenanceDenial, checkMaintenance } from '@/lib/cron-auth'
-import { NextRequest, NextResponse } from 'next/server'
+import { checkMaintenance } from '@/lib/cron-auth'
+import { NextResponse } from 'next/server'
 
 import { retryPendingPaymentRecoveries } from '@/lib/orders/payment-recovery'
 import { reconcilePayPalPayments } from '@/lib/orders/paypal-reconciliation'
 
 export const HEAD = checkMaintenance
 
-export async function GET(req: NextRequest) {
-  const denial = maintenanceDenial(req)
-  if (denial) return denial
-
+export const GET = maintenanceHandler('payment-recovery', async () => {
   const results = await retryPendingPaymentRecoveries()
   const recoveryFailures = results.filter(
     ({ outcome }) => outcome === 'retry' || outcome === 'manual_review'
@@ -45,4 +43,4 @@ export async function GET(req: NextRequest) {
     },
     { status: failed ? 503 : 200 }
   )
-}
+})

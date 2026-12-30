@@ -1,15 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { maintenanceHandler } from '@/lib/maintenance/handler'
+import { NextResponse } from 'next/server'
 
-import { checkMaintenance, maintenanceDenial } from '@/lib/cron-auth'
+import { checkMaintenance } from '@/lib/cron-auth'
 import { reconcileInventory } from '@/lib/inventory/reconciliation-service'
 import { logger } from '@/lib/logger'
 
 export const HEAD = checkMaintenance
 
-export async function GET(req: NextRequest) {
-  const denial = maintenanceDenial(req)
-  if (denial) return denial
-
+export const GET = maintenanceHandler('inventory-reconciliation', async () => {
   try {
     const report = await reconcileInventory()
     if (!report.healthy) {
@@ -38,4 +36,4 @@ export async function GET(req: NextRequest) {
       { status: 503 }
     )
   }
-}
+})

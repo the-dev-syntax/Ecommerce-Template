@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 
 export function maintenanceDenial(request: Request) {
   const secret = process.env.CRON_SECRET
-  if (!secret)
+  if (!secret?.trim())
     return NextResponse.json(
       { error: 'CRON_SECRET is not configured' },
       { status: 503 }

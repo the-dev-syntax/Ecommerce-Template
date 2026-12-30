@@ -24,6 +24,28 @@ test('maintenance authentication, read-only checks and failure reporting', async
       else delete require.cache[id]
     })
   }
+  const recorded: number[] = []
+  let locked = false
+  let storageError = false
+  let starts = 0
+  let reads = 0
+  let unavailable = false
+  stub('../lib/maintenance/runs', {
+    maintenanceHealth: async () => {
+      reads++
+      if (unavailable) throw new Error('test outage')
+      return []
+    },
+    beginRun: async () => {
+      starts++
+      if (storageError) throw new Error('storage unavailable')
+      return locked ? null : 'run-id'
+    },
+    finishRun: async (_job: string, id: string, status: number) => {
+      assert.equal(id, 'run-id')
+      recorded.push(status)
+    },
+  })
   stub('../lib/orders/payment-recovery', { retryPendingPaymentRecoveries: async () => { calls++; return recoveries } })
   stub('../lib/orders/paypal-reconciliation', {
     reconcilePayPalPayments: async () =>
@@ -38,7 +60,12 @@ test('maintenance authentication, read-only checks and failure reporting', async
         : [],
   })
   stub('../lib/orders/stock-reservations', { releaseExpiredReservations: run })
-  stub('../lib/zatca/service', { processZatcaQueue: run })
+  let queue = 'complete'
+  stub('../lib/zatca/service', { processZatcaQueue: async () => {
+    calls++
+    if (queue === 'throw') throw new Error('sensitive details')
+    return queue
+  } })
   let inventoryHealthy = true
   stub('../lib/inventory/reconciliation-service', {
     reconcileInventory: async () => {
@@ -62,6 +89,20 @@ test('maintenance authentication, read-only checks and failure reporting', async
       }
     },
   })
+  let session: unknown = null
+  stub('server-only', {})
+  stub('../auth', { auth: async () => session })
+  const monitor = await import('../app/api/admin/maintenance/route')
+  for (session of [null, { user: { role: 'user', twoFactorEnabled: true } }, { user: { role: 'admin' } }]) {
+    assert.equal((await monitor.GET()).status, 403)
+  }
+  assert.equal(reads, 0)
+  session = { user: { role: 'admin', twoFactorEnabled: true } }
+  const overview = await monitor.GET()
+  assert.equal(overview.status, 200)
+  assert.equal(overview.headers.get('cache-control'), 'private, no-store')
+  unavailable = true
+  assert.equal((await monitor.GET()).status, 503)
   const payment = await import('../app/api/cron/payment-recovery/route')
   const routes = [
     payment,
@@ -83,13 +124,31 @@ test('maintenance authentication, read-only checks and failure reporting', async
     assert.equal((await route.HEAD(request('HEAD', 'other'))).status, 401)
     assert.equal((await route.HEAD(request('HEAD'))).status, 204)
     assert.equal(calls, before)
-    assert.equal((await route.GET(request('GET'))).status, 200)
+    const success = await route.GET(request('GET'))
+    assert.equal(success.status, 200)
+    assert.ok(success.headers.get('X-Maintenance-Job'))
     assert.equal(calls, before + 1)
   }
   const readiness = await import('../app/api/cron/readiness/route')
   assert.equal(readiness.GET(request('GET')).status, 204)
   assert.equal(readiness.GET(request('GET', 'bad')).status, 401)
   assert.equal(calls, 4)
+  assert.equal(starts, 4)
+  assert.deepEqual(recorded, [200, 200, 200, 200])
+  locked = true
+  assert.equal((await payment.GET(request('GET'))).status, 409)
+  locked = false
+  storageError = true
+  assert.equal((await payment.GET(request('GET'))).status, 503)
+  storageError = false
+  assert.equal(calls, 4)
+  for (queue of ['failed', 'busy', 'unconfigured', 'throw']) {
+    const response = await routes[2].GET(request('GET'))
+    assert.equal(response.status, 503)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.equal((await response.text()).includes('sensitive details'), false)
+    assert.equal(recorded.at(-1), 503)
+  }
   inventoryHealthy = false
   const inventoryDrift = await (
     await import('../app/api/cron/inventory-reconciliation/route')

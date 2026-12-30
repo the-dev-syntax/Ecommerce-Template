@@ -13,7 +13,7 @@ jobs:
   run:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     concurrency:
       group: store-maintenance-${{ github.event.schedule }}
       cancel-in-progress: false
@@ -24,7 +24,7 @@ jobs:
       - name: Run authenticated maintenance
         shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           : "${CRON_SECRET:?Configure the matching production CRON_SECRET in GitHub Actions}"
           expected=200
           case "$SCHEDULE" in
@@ -36,11 +36,28 @@ jobs:
           esac
           failed=0
           for job in "${jobs[@]}"; do
-            status=$(curl --silent --show-error --max-time 90 --output /dev/null \
-              --write-out '%{http_code}' --header "Authorization: Bearer $CRON_SECRET" \
-              "https://www.hdhderma.com/api/cron/$job") || status=failed
-            echo "$job HTTP $status"
-            if [[ "$status" != "$expected" ]]; then
+            # Only repeat DNS/connect failures. A timeout may have run the job.
+            result=unreachable
+            for attempt in 1 2; do
+              if result=$(curl --silent --show-error --connect-timeout 8 --max-time 90 \
+                  --output /dev/null --write-out '%{http_code}:%header{x-maintenance-job}' \
+                  --header "Authorization: Bearer $CRON_SECRET" \
+                  "https://www.hdhderma.com/api/cron/$job"); then
+                break
+              else
+                code=$?
+                result=unreachable
+                if [[ "$attempt" == 1 && ( "$code" == 6 || "$code" == 7 ) ]]; then
+                  sleep 3
+                else
+                  break
+                fi
+              fi
+            done
+            status=${result%%:*}
+            echo "$job HTTP $status" | tee -a "$GITHUB_STEP_SUMMARY"
+            # Reject HTML fallback pages or responses from a different route.
+            if [[ "$status" != "$expected" || ( "$job" != readiness && "$result" != "200:$job" ) ]]; then
               echo "::error::$job failed"
               failed=1
             fi

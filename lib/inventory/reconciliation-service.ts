@@ -28,7 +28,11 @@ export async function reconcileInventory(options: {
         slug: 1,
         countInStock: 1,
         numSales: 1,
-        variants: 1,
+        'variants.id': 1,
+        'variants.sku': 1,
+        'variants.size': 1,
+        'variants.color': 1,
+        'variants.countInStock': 1,
       }
     )
       .sort({ name: 1, slug: 1 })

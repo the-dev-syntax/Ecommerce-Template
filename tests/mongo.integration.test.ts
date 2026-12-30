@@ -171,6 +171,33 @@ test('isolated MongoDB replica set', { skip: !uri }, async (t) => {
   })
   assert.equal(mongoose.connection.readyState, 1)
   for (const model of Object.values(mongoose.models)) await model.init()
+
+  await t.test('maintenance leases, failure history, interruption and recovery', async () => {
+    const { beginRun, finishRun, maintenanceHealth } = await import('../lib/maintenance/runs')
+    const job = 'payment-recovery'
+    const health = async () => (await maintenanceHealth()).find(item => item.job === job)!
+    assert.equal((await health()).status, 'never')
+    const attempts = await Promise.all([beginRun(job), beginRun(job)])
+    assert.equal(attempts.filter(Boolean).length, 1)
+    const first = attempts.find(Boolean)!
+    await finishRun(job, first, 503)
+    assert.equal((await health()).status, 'failed')
+    const second = await beginRun(job)
+    assert.ok(second)
+    await finishRun(job, second, 200)
+    assert.equal((await health()).status, 'healthy')
+    const abandoned = await beginRun(job, new Date(Date.now() - 360000))
+    assert.ok(abandoned)
+    assert.equal((await health()).status, 'stalled')
+    const replacement = await beginRun(job)
+    assert.ok(replacement)
+    await assert.rejects(finishRun(job, abandoned, 200))
+    assert.equal(await beginRun(job), null)
+    await finishRun(job, replacement, 200)
+    const saved = await mongoose.connection.db!.collection<import('../lib/maintenance/status').JobState>('maintenance_jobs').findOne({ _id: job })
+    assert.deepEqual(saved?.history.map(run => run.outcome), ['failure', 'success', 'interrupted', 'success'])
+    assert.equal((await health()).alert, false)
+  })
   await t.test(
     'catalogue preview, preservation, rollback and optional unpublishing',
     async () => {

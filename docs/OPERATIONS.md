@@ -1,27 +1,45 @@
 # Operations Runbook
 
-## Scheduled jobs (`vercel.json`)
+## Scheduled jobs
 
-> **Temporary Hobby-plan testing mode:** `vercel.json` has been removed
-> because Vercel Hobby rejects multiple/sub-daily cron schedules at
-> deployment time. Recreate `vercel.json` with the schedules below (Pro plan
-> or an external scheduler) before opening production traffic. The cron
-> routes still work when called manually with `CRON_SECRET`.
+GitHub Actions runs `.github/workflows/store-maintenance.yml` on the default
+branch (main), targeting https://www.hdhderma.com. Keep Actions enabled,
+monitor runner minutes and keep this as the sole scheduler. Scheduled
+workflows can be delayed or dropped. Use the admin dashboard to check
+actual completion times.
 
-| Route | Schedule to restore | Purpose |
+| Route | Schedule (UTC) | Purpose |
 |---|---|---|
 | `/api/cron/stock-reservations` | every 10 min | Release expired stock holds and cancel abandoned pending orders |
 | `/api/cron/payment-recovery` | every 10 min | Retry pending provider refunds + reconcile captured PayPal orders |
 | `/api/cron/zatca` | every 15 min | Retry pending ZATCA invoice/credit-note submissions |
 | `/api/cron/inventory-reconciliation` | hourly (`17 * * * *`) | Compare stock, active reservations, paid sales and the inventory ledger; return 503 and log drift when any mismatch is found |
 
-All cron routes require `Authorization: Bearer $CRON_SECRET` (Vercel Cron adds
-it automatically when `CRON_SECRET` is configured) and return 401/503 without
-it. Trigger manually with:
+Set GitHub's repository secret CRON_SECRET to match the production server.
+The workflow sends an Authorization bearer header. Requests without valid
+credentials cannot acquire a lease. Manual workflow dispatch performs only
+a read-only readiness check (204). Never use a job URL as an uptime probe.
 
-```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://www.hdhderma.com/api/cron/payment-recovery
-```
+Each authenticated job takes a five-minute lease before executing. An
+overlap returns 409. Only DNS or connection failures get one automatic
+retry. If a run times out, inspect its status before retrying. A completed
+job must return 200 and the matching X-Maintenance-Job response header.
+The workflow summary records network and authentication failures as well.
+
+Admin → Overview shows the latest status, HTTP failure and last success.
+The panel checks once per minute while visible and when reopened. Failed
+runs, no history, a stalled lease, or no success for two intervals plus
+five minutes (25, 35 or 125 minutes) trigger warnings. The next success
+clears the warning. This is dashboard-only monitoring. Nobody receives
+messages when the dashboard is closed. Each database has its own history,
+so previews without a scheduler will show no runs.
+
+MongoDB maintenance_jobs holds the last 256 attempts per job. It stores
+IDs, times, outcomes and HTTP status only. If a worker disappears, the
+next owner records the abandoned attempt as interrupted. If monitoring
+storage is unavailable the job fails closed. Check Actions, host logs,
+database connectivity, the configured secret and ZATCA_ENV as applicable.
+After restoring service, verify fresh successful timestamps for all jobs.
 
 ## Health and monitoring
 
@@ -38,7 +56,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://www.hdhderma.com/api/cron/p
   5xx rate, failed webhook events (`PaymentEvent.status = failed`), cron
   non-200 responses, `manual_review` orders (`status: 'manual_review'`), and
   ZATCA submissions failing repeatedly.
-- Add the cron endpoints and `/api/health` to uptime checks. Inventory
+- Use only `/api/health` for unauthenticated uptime checks. Inventory
   reconciliation drift is reported through `/api/cron/inventory-reconciliation`
   (503 on drift, with details also shown in Admin → Inventory).
 

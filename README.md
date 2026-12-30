@@ -73,7 +73,7 @@ Operational references:
   policies.
 - `middleware.ts` — locale routing, auth guards, admin MFA gate, maintenance
   mode gate.
-- `vercel.json` — scheduled cron definitions.
+- `.github/workflows/store-maintenance.yml` — scheduled maintenance jobs.
 - `messages/*.json` — en-US / ar / fr copy (key sets are checked in CI).
 
 ## Changes made in this completion pass
