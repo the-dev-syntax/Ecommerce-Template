@@ -16,8 +16,10 @@ loadEnvConfig(cwd())
 
 /**
  * Sync the production catalogue into an existing database without deleting
- * orders, users, invoices or other collections. Existing stock is preserved.
- * Pass --unpublish-missing to hide extra products. Preview with --dry-run.
+ * orders, users, invoices or other collections. Product information updates
+ * never change existing inventory; pass --import-stock to explicitly import
+ * source stock and write inventory-adjustment history. Pass
+ * --unpublish-missing to hide extra products. Preview with --dry-run.
  */
 async function main() {
   const problems = validateProductionData(productionData, {
@@ -34,7 +36,8 @@ async function main() {
   assertMongoDatabaseName(uri)
 
   const dryRun = isDryRun()
-  const unpublish = process.argv.includes('--unpublish-missing')
+  const unpublishMissing = process.argv.includes('--unpublish-missing')
+  const importStock = process.argv.includes('--import-stock')
   const products = productionData.products.map((product) =>
     ProductInputSchema.parse(
       normalizeProductVariants(ProductInputSchema.parse(product))
@@ -44,7 +47,11 @@ async function main() {
 
   await mongoose.connect(uri)
   try {
-    const summary = await syncCatalogue(products, dryRun, unpublish)
+    const summary = await syncCatalogue(products, {
+      dryRun,
+      unpublishMissing,
+      importStock,
+    })
     console.log(summary)
   } finally {
     await mongoose.disconnect()

@@ -166,6 +166,16 @@ Operational references:
   layout no longer imports `next/font/google`, so dev/build do not depend on
   `fonts.gstatic.com` (which broke Turbopack dev with an internal font module
   error). The admin `brand.fontFamily` setting still drives the font stack.
+- **Catalogue sync inventory safety**: `lib/inventory/sync-catalogue.ts` now
+  treats product information and inventory as separate paths. Ordinary
+  `sync:production-catalogue` updates metadata (matched by stable variant ID,
+  throwing a variant-migration error on identity changes) and never changes
+  existing product/variant stock, sales or reviews; new products start at zero
+  stock. Stock changes require the explicit `--import-stock` option (preview
+  with `--dry-run`), update counts by variant ID, keep product totals equal to
+  variant sums, and write `stock_import` entries to inventory adjustment
+  history with previous/new quantities. `--unpublish-missing` remains required
+  to hide products absent from the source catalogue.
 - **Arabic experience / localization**: all remaining hardcoded UI strings in
   auth, email verification, payment success pages, checkout, account, shared
   dialogs/carousel/theme switcher, sort selectors and admin screens were moved

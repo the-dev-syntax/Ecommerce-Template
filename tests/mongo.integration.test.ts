@@ -174,16 +174,25 @@ test('isolated MongoDB replica set', { skip: !uri }, async (t) => {
   await t.test(
     'catalogue preview, preservation, rollback and optional unpublishing',
     async () => {
+      const { default: InventoryAdjustment } = await import(
+        '../lib/db/models/inventory-adjustment.model'
+      )
       await Product.create({
-        ...product('existing'),
+        ...product('existing', 50),
         numSales: 7,
         numReviews: 3,
       })
       await Product.create(product('extra'))
+      // Customers bought 20 units: live stock is 30 while the source says 99.
+      await Product.updateOne(
+        { slug: 'existing' },
+        { $set: { countInStock: 30, 'variants.0.countInStock': 30 } }
+      )
       const products = [
         { ...product('existing', 99), name: 'Updated soap' },
-        product('inserted'),
+        product('inserted', 8),
       ]
+      const baselineAdjustments = await InventoryAdjustment.countDocuments()
       const preview = await syncCatalogue(products, true, true)
       assert.deepEqual(preview.unpublish, ['extra'])
       assert.equal(await Product.countDocuments(), 2)
@@ -200,11 +209,112 @@ test('isolated MongoDB replica set', { skip: !uri }, async (t) => {
         (await Product.findOne({ slug: 'existing' }).orFail()).name,
         'Test soap'
       )
-      await syncCatalogue(products, false, false)
-      await inventory('existing', 5, 7)
+
+      // Ordinary sync updates information only and preserves live stock.
+      const ordinary = await syncCatalogue(products, false, false)
+      assert.equal(ordinary.importStock, false)
+      assert.equal(ordinary.stockAdjustments, 0)
       const saved = await Product.findOne({ slug: 'existing' }).orFail()
-      assert.deepEqual([saved.name, saved.numReviews], ['Updated soap', 3])
+      assert.deepEqual(
+        [
+          saved.name,
+          saved.numReviews,
+          saved.countInStock,
+          saved.variants![0].id,
+          saved.variants![0].countInStock,
+        ],
+        ['Updated soap', 3, 30, 'existing', 30]
+      )
+      const inserted = await Product.findOne({ slug: 'inserted' }).orFail()
+      assert.deepEqual(
+        [inserted.countInStock, inserted.variants![0].countInStock],
+        [0, 0]
+      )
       assert.equal(await Product.countDocuments({ isPublished: true }), 3)
+      assert.equal(
+        await InventoryAdjustment.countDocuments(),
+        baselineAdjustments
+      )
+
+      // Dry-run stock import previews changes without touching stock/history.
+      const stockPreview = await syncCatalogue(products, {
+        dryRun: true,
+        importStock: true,
+      })
+      assert.equal(stockPreview.importStock, true)
+      assert.equal(stockPreview.stockAdjustments, 2)
+      assert.equal(
+        (await Product.findOne({ slug: 'existing' }).orFail()).countInStock,
+        30
+      )
+      assert.equal(
+        await InventoryAdjustment.countDocuments(),
+        baselineAdjustments
+      )
+
+      // Explicit stock import updates stock by variant id and records history.
+      const stockImport = await syncCatalogue(products, { importStock: true })
+      assert.equal(stockImport.stockAdjustments, 2)
+      const stockSaved = await Product.findOne({ slug: 'existing' }).orFail()
+      assert.deepEqual(
+        [
+          stockSaved.countInStock,
+          stockSaved.variants![0].id,
+          stockSaved.variants![0].countInStock,
+        ],
+        [99, 'existing', 99]
+      )
+      const insertedStock = await Product.findOne({
+        slug: 'inserted',
+      }).orFail()
+      assert.equal(insertedStock.variants![0].id, 'inserted')
+      assert.deepEqual(
+        [
+          insertedStock.countInStock,
+          insertedStock.variants![0].countInStock,
+        ],
+        [8, 8]
+      )
+      const adjustments = await InventoryAdjustment.find({
+        source: 'stock_import',
+      })
+        .sort({ createdAt: 1 })
+        .lean()
+      assert.equal(adjustments.length, 2)
+      const existingAdjustment = adjustments.find(
+        (entry) => entry.product === String(stockSaved._id)
+      )
+      assert.ok(existingAdjustment)
+      assert.deepEqual(
+        [
+          existingAdjustment.previousStock,
+          existingAdjustment.newStock,
+          existingAdjustment.quantityChange,
+          existingAdjustment.variantId,
+          existingAdjustment.reason,
+        ],
+        [30, 99, 69, 'existing', 'catalogue_sync']
+      )
+      const insertedAdjustment = adjustments.find(
+        (entry) => entry.product === String(insertedStock._id)
+      )
+      assert.ok(insertedAdjustment)
+      assert.deepEqual(
+        [
+          insertedAdjustment.previousStock,
+          insertedAdjustment.newStock,
+          insertedAdjustment.quantityChange,
+          insertedAdjustment.variantId,
+        ],
+        [0, 8, 8, 'inserted']
+      )
+
+      // Extras stay published unless --unpublish-missing is explicitly set.
+      await syncCatalogue(products, false, false)
+      assert.equal(
+        (await Product.findOne({ slug: 'extra' }).orFail()).isPublished,
+        true
+      )
       await syncCatalogue(products, false, true)
       assert.equal(
         (await Product.findOne({ slug: 'extra' }).orFail()).isPublished,

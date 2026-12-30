@@ -3,6 +3,7 @@ import { Document, Model, model, models, Schema } from 'mongoose'
 export type InventoryAdjustmentSource =
   | 'manual'
   | 'product_update'
+  | 'stock_import'
   | 'order_reserved'
   | 'order_fulfilled'
   | 'order_cancelled'
@@ -46,6 +47,7 @@ const inventoryAdjustmentSchema = new Schema<IInventoryAdjustment>(
       enum: [
         'manual',
         'product_update',
+        'stock_import',
         'order_reserved',
         'order_fulfilled',
         'order_cancelled',

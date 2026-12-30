@@ -1,3 +1,5 @@
+import type mongoose from 'mongoose'
+
 import { logger } from '@/lib/logger'
 import InventoryAdjustment, {
   type InventoryAdjustmentSource,
@@ -26,10 +28,11 @@ export interface InventoryAdjustmentInput {
  * inventory operation, but it is always surfaced in the server log.
  */
 export async function recordInventoryAdjustment(
-  input: InventoryAdjustmentInput
+  input: InventoryAdjustmentInput,
+  options: { session?: mongoose.ClientSession; strict?: boolean } = {}
 ) {
   try {
-    await InventoryAdjustment.create({
+    const adjustment = new InventoryAdjustment({
       ...input,
       variantId: input.variantId ?? '',
       sku: input.sku ?? '',
@@ -41,10 +44,14 @@ export async function recordInventoryAdjustment(
       actorId: input.actorId ?? '',
       actorEmail: input.actorEmail ?? '',
     })
+    await adjustment.save(
+      options.session ? { session: options.session } : undefined
+    )
   } catch (error) {
     logger.error(
       'Inventory adjustment audit failed:',
       error instanceof Error ? error.message : error
     )
+    if (options.strict) throw error
   }
 }
