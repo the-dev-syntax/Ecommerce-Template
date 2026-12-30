@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="144" viewBox="0 0 540 144">
+  <defs>
+    <g id="fold" fill="none" stroke-width=".8">
+      <path d="M0 0C106 0 126 49 252 33S434 0 540 0"/>
+      <path d="M0 6C106 6 126 50 252 36S434 6 540 6"/>
+      <path d="M0 12C106 12 126 51 252 39S434 12 540 12"/>
+      <path d="M0 18C106 18 126 52 252 42S434 18 540 18"/>
+      <path d="M0 24C106 24 126 53 252 45S434 24 540 24"/>
+      <path d="M0 30C106 30 126 54 252 48S434 30 540 30"/>
+      <path d="M0 36C106 36 126 55 252 51S434 36 540 36"/>
+      <path d="M0 42C106 42 126 56 252 54S434 42 540 42"/>
+      <path d="M0 48C106 48 126 57 252 57S434 48 540 48"/>
+      <path d="M0 54C106 54 126 58 252 60S434 54 540 54"/>
+      <path d="M0 60C106 60 126 59 252 63S434 60 540 60"/>
+      <path d="M0 66C106 66 126 60 252 66S434 66 540 66"/>
+    </g>
+    <g id="silk">
+      <use href="#fold"/>
+      <use href="#fold" transform="translate(540 138) rotate(180)"/>
+    </g>
+  </defs>
+  <use href="#silk" stroke="#537a9c" opacity=".16"/>
+  <use href="#silk" stroke="white" opacity=".42" y="1"/>
+</svg>

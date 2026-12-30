@@ -32,7 +32,7 @@ export default function Footer() {
   const navValues = { name: site.name, siteName: site.name }
 
   return (
-    <footer className='bg-secondary text-secondary-foreground underline-link'>
+    <footer className='store-footer text-secondary-foreground underline-link'>
       <div className='w-full'>
         <Button
           variant='ghost'

@@ -162,7 +162,7 @@ body {
 }
 html[dir=rtl] { --cloud-angle: 270deg; }
 html[dir=rtl] { --display: var(--font-cairo), sans-serif; }
-.store-header { background: hsl(var(--background)); border-bottom: 1px solid hsl(var(--border)); }
+.store-header { border-bottom: 1px solid hsl(var(--border)); }
 .store-mast, .store-collections { width: min(91%, 1400px); margin-inline: auto; }
 .store-mast > div:first-child { min-height: 84px; }
 .store-wordmark {
@@ -220,8 +220,26 @@ html[dir=rtl] { --display: var(--font-cairo), sans-serif; }
 }
 .store-art img { width:100%; height:100%; object-fit:cover; object-position:50% 35%; }
 .dark .store-art img { filter:brightness(.8); }
-.store-header { background:linear-gradient(115deg,var(--pearl),hsl(var(--background)) 54%,hsl(var(--secondary))); }
-.store-nav { background:hsl(var(--background) / .65); }
+/* A single tiled engraving keeps the pearl texture independent of panel size. */
+.store-header, .store-nav, .store-footer {
+  --silk: url('/images/hdh-silk.svg');
+  background-color: hsl(var(--background));
+  background-image: var(--silk), linear-gradient(115deg, var(--pearl), hsl(var(--background)) 42%, var(--sky));
+  background-size: 540px 144px, 100% 100%;
+  background-position: center 28%, center;
+}
+.store-nav {
+  background-image: var(--silk), linear-gradient(105deg, hsl(var(--secondary)), var(--pearl) 52%, color-mix(in srgb, var(--blush) 58%, var(--pearl)));
+  background-size: 405px 108px, 100% 100%;
+  background-position: 38% 87%, center;
+}
+.store-footer {
+  background-image: var(--silk), linear-gradient(145deg, var(--sky), var(--pearl) 48%, var(--blush));
+  background-size: 675px 180px, 100% 100%;
+}
+.dark :is(.store-header, .store-nav, .store-footer) {
+  background-blend-mode: soft-light, normal;
+}
 .store-category:nth-child(even) { background:color-mix(in srgb,var(--blush) 53%,var(--pearl)); }
 .store-collections { padding-bottom:3rem; }
 .store-collections > section { margin-block:clamp(2.3rem,4.5vw,5rem); }
