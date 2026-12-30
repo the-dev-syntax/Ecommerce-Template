@@ -44,7 +44,7 @@ export default function ImageUploader({
       const res = await startUpload(files)
       if (res) onUploaded(res.map((f) => f.ufsUrl))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Upload failed')
+      setError(e instanceof Error ? e.message : t('Upload failed'))
     } finally {
       setIsUploading(false)
     }

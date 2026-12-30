@@ -109,7 +109,7 @@ export default function CarouselForm({
                 {watch(`carousels.${index}.image`) && (
                   <Image
                     src={watch(`carousels.${index}.image`)}
-                    alt='image'
+                    alt={t('Image')}
                     className=' w-full object-cover object-center rounded-sm'
                     width={192}
                     height={68}

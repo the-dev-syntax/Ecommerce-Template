@@ -16,6 +16,7 @@ import { getSetting } from './setting.actions'
 import { revalidateAllLocales } from '../utils-serverOnly'
 import { limitCatalogReadsByIP } from '../rate-limit'
 import { logAdminAudit } from '../audit'
+import { actionMessage } from '../action-message'
 
 // Categories/tags are read on every header/search render but only change when
 // an admin edits a product. Cache them briefly per server instance.
@@ -370,7 +371,7 @@ export async function deleteProduct(id: string) {
 
     return {
       success: true,
-      message: 'Product deleted successfully',
+      message: await actionMessage('action_ProductDeleted'),
     }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -476,7 +477,7 @@ export async function createProduct(data: IProductInput) {
 
     return {
       success: true,
-      message: 'Product created successfully',
+      message: await actionMessage('action_ProductCreated'),
     }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -684,7 +685,7 @@ export async function updateProduct(data: z.infer<typeof ProductUpdateSchema>) {
 
     return {
       success: true,
-      message: 'Product updated successfully',
+      message: await actionMessage('action_ProductUpdated'),
     }
   } catch (error) {
     return { success: false, message: formatError(error) }

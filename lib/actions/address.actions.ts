@@ -9,6 +9,7 @@ import { normalizeSaudiPhone } from '@/lib/phone'
 import { formatError } from '@/lib/utils'
 import { UserAddressSchema } from '@/lib/validator'
 import type { UserAddress } from '@/types'
+import { actionMessage } from '../action-message'
 
 const MAX_ADDRESSES = 10
 
@@ -97,7 +98,7 @@ export async function saveUserAddress(
 
     return {
       success: true,
-      message: 'Address saved',
+      message: await actionMessage('action_AddressSaved'),
       data: sortAddresses(next),
     }
   } catch (error) {
@@ -125,7 +126,7 @@ export async function deleteUserAddress(
 
     return {
       success: true,
-      message: 'Address deleted',
+      message: await actionMessage('action_AddressDeleted'),
       data: sortAddresses(remaining),
     }
   } catch (error) {
@@ -153,7 +154,7 @@ export async function setDefaultUserAddress(
 
     return {
       success: true,
-      message: 'Default address updated',
+      message: await actionMessage('action_DefaultAddressUpdated'),
       data: sortAddresses(next),
     }
   } catch (error) {

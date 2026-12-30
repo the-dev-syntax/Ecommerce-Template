@@ -94,7 +94,7 @@ export default function MoyasarForm({
           element,
           amount: Math.round(order.totalPrice * 100),
           currency: order.currency,
-          description: `Order ${order._id}`,
+          description: `${t('Order')} ${order._id}`,
           publishable_api_key: publishableKey,
           callback_url: `${window.location.origin}${window.location.pathname}/moyasar-payment-success`,
           metadata: { orderId: order._id },
@@ -146,10 +146,9 @@ export default function MoyasarForm({
           },
         })
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         toast({
-          description:
-            error instanceof Error ? error.message : 'Moyasar failed to load',
+          description: t('Moyasar failed to load'),
           variant: 'destructive',
         })
       })
@@ -165,6 +164,7 @@ export default function MoyasarForm({
     order.totalPrice,
     publishableKey,
     router,
+    t,
     toast,
   ])
 

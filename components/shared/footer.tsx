@@ -13,6 +13,10 @@ import { Link, usePathname, useRouter } from '@/i18n/routing'
 import { useSearchParams } from 'next/navigation'
 import { i18n } from '@/i18n-config'
 import { setCurrencyOnServer } from '@/lib/actions/setting.actions'
+import {
+  resolveStoreAddress,
+  resolveStoreCopyright,
+} from '@/lib/business-starting-info'
 
 export default function Footer() {
   const router = useRouter()
@@ -121,7 +125,7 @@ export default function Footer() {
                     .filter((x) => x.code)
                     .map((currency, index) => (
                       <SelectItem key={index} value={currency.code} >
-                        {currency.name} ({currency.code})
+                        {t.has(currency.name) ? t(currency.name) : currency.name} ({currency.code})
                       </SelectItem>
                     ))}
                 </SelectContent>
@@ -136,10 +140,10 @@ export default function Footer() {
           <Link href='/page/contact-us'>{t('Help')}</Link>
         </div>
         <div className='flex justify-center text-sm'>
-          <p> © {site.copyright}</p>
+          <p> © {resolveStoreCopyright(locale, site.copyright)}</p>
         </div>
         <div className='mt-8 flex justify-center text-sm text-muted-foreground'>
-          {site.address} | {site.phone}
+          {resolveStoreAddress(locale, site.address)} | {site.phone}
         </div>
       </div>
     </footer>

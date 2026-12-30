@@ -13,6 +13,7 @@ import { IReviewDetails, IReviewInput } from '@/types'
 import { getSetting } from './setting.actions'
 import { revalidateAllLocales } from '../utils-serverOnly'
 import { logAdminAudit } from '../audit'
+import { actionMessage } from '../action-message'
 
 // CREATE OR UPDATE REVIEW - PRIVATE
 export async function createUpdateReview({
@@ -69,7 +70,7 @@ export async function createUpdateReview({
       await revalidateAllLocales(path)
       return {
         success: true,
-        message: 'Review updated and submitted for approval',
+        message: await actionMessage('action_ReviewUpdatedSubmitted'),
       }
     }
 
@@ -81,7 +82,7 @@ export async function createUpdateReview({
     await revalidateAllLocales(path)
     return {
       success: true,
-      message: 'Review submitted for approval',
+      message: await actionMessage('action_ReviewSubmitted'),
     }
   } catch (error) {
     return {
@@ -273,7 +274,7 @@ export async function approveReview(id: string) {
       after: { product: String(review.product), rating: review.rating },
     })
 
-    return { success: true, message: 'Review approved' }
+    return { success: true, message: await actionMessage('action_ReviewApproved') }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }
@@ -305,7 +306,7 @@ export async function deleteReview(id: string) {
       },
     })
 
-    return { success: true, message: 'Review deleted' }
+    return { success: true, message: await actionMessage('action_ReviewDeleted') }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }

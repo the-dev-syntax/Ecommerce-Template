@@ -55,15 +55,15 @@ export default function SignUpForm() {
       const res = await registerUser(data)
       if (!res.success) {
         toast({
-          title: 'Error',
-          description: res.error, // fetch failed message
+          title: tForm('Error'),
+          description: tForm('Unable to create account, please check your details'),
           variant: 'destructive',
         })
         return
       }
       toast({
-        title: 'Success',
-        description: 'Account created successfully!, A verification Email was sent',
+        title: tForm('Success'),
+        description: tForm('Account created successfully, please verify your email'),
         duration: 10000,
       })
       await signInWithCredentials({
@@ -78,7 +78,7 @@ export default function SignUpForm() {
         throw error
       }
       toast({
-        title: 'Error',
+        title: tForm('Error'),
         description: tForm('Invalid email or password'),
         variant: 'destructive',
       })

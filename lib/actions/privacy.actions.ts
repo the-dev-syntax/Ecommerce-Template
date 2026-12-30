@@ -13,13 +13,14 @@ import Invoice from '@/lib/db/models/invoice.model'
 import Review from '@/lib/db/models/review.model'
 import { logAdminAudit } from '@/lib/audit'
 import { limitAuthActionsByIP } from '@/lib/rate-limit'
+import { actionMessage } from '../action-message'
 
 /** Customer-facing portability export (JSON-serializable). */
 export async function exportAccountData() {
   try {
     const session = await auth()
     if (!session?.user?.id) {
-      return { success: false as const, message: 'Authentication required' }
+      return { success: false as const, message: await actionMessage('action_AuthRequired') }
     }
     await connectToDatabase()
 
@@ -29,7 +30,7 @@ export async function exportAccountData() {
       )
       .lean()
     if (!user) {
-      return { success: false as const, message: 'User not found' }
+      return { success: false as const, message: await actionMessage('action_UserNotFound') }
     }
 
     const orders = await Order.find({ user: session.user.id })
@@ -70,7 +71,7 @@ export async function exportAccountData() {
     )
     return {
       success: false as const,
-      message: 'Unable to export account data. Please try again.',
+      message: await actionMessage('action_ExportFailed'),
     }
   }
 }
@@ -87,27 +88,27 @@ export async function deleteOwnAccount(input: {
   try {
     const session = await auth()
     if (!session?.user?.id) {
-      return { success: false as const, message: 'Authentication required' }
+      return { success: false as const, message: await actionMessage('action_AuthRequired') }
     }
     await limitAuthActionsByIP()
 
     if ((input.confirmation ?? '').trim().toUpperCase() !== 'DELETE') {
       return {
         success: false as const,
-        message: 'Type DELETE to confirm account deletion',
+        message: await actionMessage('action_TypeDeleteConfirm'),
       }
     }
 
     await connectToDatabase()
     const user = await User.findById(session.user.id).select('+password')
     if (!user) {
-      return { success: false as const, message: 'User not found' }
+      return { success: false as const, message: await actionMessage('action_UserNotFound') }
     }
     if (user.role === 'admin') {
       return {
         success: false as const,
         message:
-          'Admin accounts cannot be self-deleted. Transfer the role first.',
+          await actionMessage('action_AdminSelfDelete'),
       }
     }
     if (user.password) {
@@ -118,7 +119,7 @@ export async function deleteOwnAccount(input: {
       if (!matches) {
         return {
           success: false as const,
-          message: 'Current password is incorrect',
+          message: await actionMessage('Current password is incorrect'),
         }
       }
     }
@@ -205,7 +206,7 @@ export async function deleteOwnAccount(input: {
     )
     return {
       success: false as const,
-      message: 'Unable to delete the account. Please try again.',
+      message: await actionMessage('action_DeleteAccountFailed'),
     }
   }
 }

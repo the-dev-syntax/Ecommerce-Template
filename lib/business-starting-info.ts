@@ -168,4 +168,46 @@ export function resolveSeoDescription(
   return getLocalizedCopy(locale).seoDescription
 }
 
+const arabicDefaults = {
+  slogan: 'بشرة صحية، عناية صيدلية موثوقة.',
+  copyright: '2026، HDH Store. جميع الحقوق محفوظة.',
+}
+
+/** Localize default slogan/copyright/address while preserving admin overrides. */
+export function resolveStoreSlogan(locale: string, configured?: string | null) {
+  const value = configured?.trim()
+  if (
+    locale.toLowerCase().startsWith('ar') &&
+    (!value || value === businessStartingInfo.copy.slogan)
+  ) {
+    return arabicDefaults.slogan
+  }
+  return value || businessStartingInfo.copy.slogan
+}
+
+export function resolveStoreCopyright(
+  locale: string,
+  configured?: string | null
+) {
+  const value = configured?.trim()
+  if (
+    locale.toLowerCase().startsWith('ar') &&
+    (!value || value === businessStartingInfo.copy.copyright)
+  ) {
+    return arabicDefaults.copyright
+  }
+  return value || businessStartingInfo.copy.copyright
+}
+
+export function resolveStoreAddress(locale: string, configured?: string | null) {
+  const value = configured?.trim()
+  if (
+    locale.toLowerCase().startsWith('ar') &&
+    (!value || value === businessStartingInfo.contact.addressEn)
+  ) {
+    return businessStartingInfo.contact.addressAr
+  }
+  return value || businessStartingInfo.contact.addressEn
+}
+
 export default businessStartingInfo

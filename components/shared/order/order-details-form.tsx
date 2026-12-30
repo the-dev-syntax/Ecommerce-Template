@@ -117,7 +117,7 @@ export default function OrderDetailsForm({
         <Card>
           <CardContent className='p-4 gap-4'>
             <h2 className='text-xl pb-4'>{t('Payment Method')}</h2>
-            <p>{paymentMethod}</p>
+            <p>{t.has(paymentMethod) ? t(paymentMethod) : paymentMethod}</p>
             <div className='flex flex-wrap items-center gap-2'>
               {isCancelled ? (
                 <Badge variant='destructive'>
@@ -127,7 +127,7 @@ export default function OrderDetailsForm({
                     : ''}
                 </Badge>
               ) : isPaid ? (
-                <Badge>Paid at {formatDateTime(paidAt!).dateTime}</Badge>
+                <Badge>{t('Paid at')} {formatDateTime(paidAt!).dateTime}</Badge>
               ) : (
                 <Badge variant='destructive'>{t('Not paid')}</Badge>
               )}

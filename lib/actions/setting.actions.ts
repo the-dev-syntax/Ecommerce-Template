@@ -11,6 +11,7 @@ import { SettingInputSchema } from '../validator'
 import { limitCurrencyChangesByIP } from '../rate-limit'
 import { logAdminAudit } from '../audit'
 import { requireAdmin } from '../access'
+import { actionMessage } from '../action-message'
 
 const SETTINGS_CACHE_TTL_MS = 30_000
 const globalForSettings = global as unknown as {
@@ -72,7 +73,7 @@ export const updateSetting = async (newSetting: ISettingInput) => {
       return {
         success: false,
         message:
-          'Invoice numbering is locked after the first invoice is issued.',
+          await actionMessage('action_InvoiceLocked'),
       }
     }
 
@@ -107,7 +108,7 @@ export const updateSetting = async (newSetting: ISettingInput) => {
 
     return {
       success: true,
-      message: 'Setting updated successfully',
+      message: await actionMessage('action_SettingUpdated'),
     }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -125,7 +126,7 @@ export const setCurrencyOnServer = async (newCurrency: string) => {
   )
 
   if (!isAvailable)
-    return { success: false, message: 'Invalid currency' }
+    return { success: false, message: await actionMessage('action_InvalidCurrency') }
 
   const cookiesStore = await cookies()
   cookiesStore.set('currency', newCurrency, {
@@ -138,6 +139,6 @@ export const setCurrencyOnServer = async (newCurrency: string) => {
 
   return {
     success: true,
-    message: 'Currency updated successfully',
+    message: await actionMessage('action_CurrencyUpdated'),
   }
 }

@@ -4,6 +4,7 @@ import { sendContactMessageEmail } from '@/emails'
 import { ContactMessageSchema } from '@/lib/validator'
 import { limitContactMessagesByIP } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
+import { actionMessage } from '../action-message'
 
 export async function submitContactMessage(input: {
   name: string
@@ -15,7 +16,7 @@ export async function submitContactMessage(input: {
   try {
     // Honeypot: silently succeed for bots so they get no feedback.
     if (input.website && input.website.trim().length > 0) {
-      return { success: true, message: 'Message sent' }
+      return { success: true, message: await actionMessage('action_MessageSent') }
     }
 
     await limitContactMessagesByIP()
@@ -28,7 +29,7 @@ export async function submitContactMessage(input: {
     })
     return {
       success: true,
-      message: 'Your message has been sent. We will reply soon.',
+      message: await actionMessage('Your message has been sent, we will reply soon'),
     }
   } catch (error) {
     logger.error('Contact message submission failed', error)

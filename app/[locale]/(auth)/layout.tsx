@@ -2,7 +2,8 @@ import { getSetting } from '@/lib/actions/setting.actions'
 import BrandLogo from '@/components/shared/brand-logo'
 import { Link } from '@/i18n/routing'
 import React from 'react'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { resolveStoreCopyright } from '@/lib/business-starting-info'
 
 export default async function AuthLayout({
   children,
@@ -10,6 +11,7 @@ export default async function AuthLayout({
   children: React.ReactNode
 }) {
   const t = await getTranslations()
+  const locale = await getLocale()
   const { site } = await getSetting()
 
   return (
@@ -30,7 +32,9 @@ export default async function AuthLayout({
           <Link href='/page/contact-us'> {t('Help')} </Link>
         </div>
         <div>
-          <p className='text-gray-400'>{site.copyright}</p>
+          <p className='text-gray-400'>
+            {resolveStoreCopyright(locale, site.copyright)}
+          </p>
         </div>
       </footer>
     </div>

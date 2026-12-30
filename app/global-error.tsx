@@ -49,9 +49,33 @@ export default function GlobalError({
   }, [error])
 
   const dir = typeof document !== 'undefined' ? document.documentElement.dir : 'ltr'
+  const lang = typeof document !== 'undefined' ? document.documentElement.lang : 'en'
+  const copy = lang.startsWith('ar')
+    ? {
+        lang: 'ar',
+        title: 'حدث خطأ ما',
+        description: 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
+        retry: 'حاول مرة أخرى',
+        home: 'العودة إلى الرئيسية',
+      }
+    : lang.startsWith('fr')
+      ? {
+          lang: 'fr',
+          title: 'Une erreur est survenue',
+          description: 'Une erreur inattendue est survenue. Veuillez réessayer.',
+          retry: 'Réessayer',
+          home: "Retour à l'accueil",
+        }
+      : {
+          lang: 'en',
+          title: 'Something went wrong',
+          description: 'An unexpected error occurred. Please try again.',
+          retry: 'Try again',
+          home: 'Back to home',
+        }
 
   return (
-    <html lang={dir === 'rtl' ? 'ar' : 'en'} dir={dir || 'ltr'}>
+    <html lang={copy.lang} dir={dir || 'ltr'}>
       <body
         style={{
           margin: 0,
@@ -67,10 +91,10 @@ export default function GlobalError({
       >
         <main style={{ maxWidth: 520, textAlign: 'center' }}>
           <h1 style={{ fontSize: '1.75rem', margin: '0 0 12px' }}>
-            Something went wrong
+            {copy.title}
           </h1>
           <p style={{ lineHeight: 1.6, color: '#475569', margin: '0 0 24px' }}>
-            An unexpected error occurred. Please try again.
+            {copy.description}
           </p>
           <div
             style={{
@@ -93,7 +117,7 @@ export default function GlobalError({
                 cursor: 'pointer',
               }}
             >
-              Try again
+              {copy.retry}
             </button>
             <Link
               href='/'
@@ -105,7 +129,7 @@ export default function GlobalError({
                 textDecoration: 'none',
               }}
             >
-              Back to home
+              {copy.home}
             </Link>
           </div>
         </main>

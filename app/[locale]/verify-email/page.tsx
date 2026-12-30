@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import mongoose from 'mongoose';
+import { getTranslations } from 'next-intl/server';
 
 import VerifyClientToken from './VerifyClientToken';
 import { auth } from '@/auth';
@@ -11,12 +12,22 @@ import { localizedPath } from '@/lib/utils';
 
 // Force dynamic rendering - this page uses auth session
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata() {
+  const t = await getTranslations()
+  return {
+    title: t('Verify Your Email'),
+    robots: { index: false, follow: false },
+  }
+}
+
 // Use Suspense to handle the case where searchParams might not be immediately available
 export default async function VerifyEmailPage(props: {
    params: Promise<{ locale: string }>   
 }) {
   const params = await props.params
   const locale = params.locale
+  const t = await getTranslations()
 
   const session = await auth();   
 
@@ -45,7 +56,7 @@ export default async function VerifyEmailPage(props: {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen">
-      <Suspense fallback={<div>Loading...</div>}>
+      <Suspense fallback={<div>{t('Loading')}...</div>}>
         <VerifyClientToken />
       </Suspense>
     </div>

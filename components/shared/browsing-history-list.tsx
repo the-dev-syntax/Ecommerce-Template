@@ -55,6 +55,7 @@ function ProductList({
 }) {
 
   const { products } = useBrowsingHistory()
+  const t = useTranslations()
   const [data, setData] = useState([])
   const [isLoading, setIsLoading] = useState(true)
 
@@ -98,7 +99,7 @@ function ProductList({
     // Show a loading skeleton while data is being fetched
     return (
       <div>
-        <h2 className='text-xl font-bold mb-4'>Your Browsing History</h2>
+        <h2 className='text-xl font-bold mb-4'>{t('Your browsing history')}</h2>
         <Skeleton className="h-40 w-full" />
       </div>
     )

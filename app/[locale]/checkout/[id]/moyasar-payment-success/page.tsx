@@ -5,15 +5,28 @@ import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { CheckCircle, Loader2, RefreshCw, XCircle } from 'lucide-react'
 
+import { useTranslations } from 'next-intl'
+
 import { Button } from '@/components/ui/button'
 import useCartStore from '@/hooks/use-cart-store'
 import { updateOrderToPaidByMoyasar } from '@/lib/actions/order.actions'
+
+function recoveryMessageKey(outcome: string) {
+  if (outcome === 'refunded' || outcome === 'already_refunded')
+    return 'Payment was refunded because the order could not be fulfilled'
+  if (outcome === 'manual_review')
+    return 'Payment was received, but the refund needs manual review, our team will contact you'
+  if (outcome === 'in_progress' || outcome === 'retry' || outcome === 'pending')
+    return 'Payment was received, the refund is still being processed'
+  return 'Payment received'
+}
 
 function MoyasarPaymentSuccessContent({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
+  const t = useTranslations()
   const searchParams = useSearchParams()
   const paymentId = searchParams.get('id')
 
@@ -49,16 +62,16 @@ function MoyasarPaymentSuccessContent({
           setPaymentError(res.message)
         }
       })
-      .catch(() => setPaymentError('An unexpected error occurred.'))
+      .catch(() => setPaymentError(t('An unexpected error occurred')))
       .finally(() => setIsLoading(false))
-  }, [clearCart, orderId, paymentId])
+  }, [clearCart, orderId, paymentId, t])
 
   if (isLoading) {
     return (
       <div className='max-w-4xl w-full mx-auto space-y-8'>
         <div className='flex flex-col gap-6 items-center py-12'>
           <Loader2 className='h-12 w-12 animate-spin text-primary' />
-          <p>Processing your payment...</p>
+          <p>{t('Processing your payment')}</p>
         </div>
       </div>
     )
@@ -81,22 +94,22 @@ function MoyasarPaymentSuccessContent({
           )}
           <h1 className='font-bold text-2xl lg:text-3xl'>
             {refunded
-              ? 'Payment refunded'
+              ? t('Payment refunded')
               : manual
-                ? 'Refund under review'
-                : 'Refund in progress'}
+                ? t('Refund under review')
+                : t('Refund in progress')}
           </h1>
           <p className='text-muted-foreground text-center'>
-            {recovery.message}
+            {t(recoveryMessageKey(recovery.outcome))}
           </p>
           <div className='flex gap-4'>
             {orderId && (
               <Button asChild>
-                <Link href={`/account/orders/${orderId}`}>View Order</Link>
+                <Link href={`/account/orders/${orderId}`}>{t('View Order')}</Link>
               </Button>
             )}
             <Button variant='outline' asChild>
-              <Link href='/'>Return to Home</Link>
+              <Link href='/'>{t('Return to Home')}</Link>
             </Button>
           </div>
         </div>
@@ -109,10 +122,10 @@ function MoyasarPaymentSuccessContent({
       <div className='max-w-4xl w-full mx-auto space-y-8'>
         <div className='flex flex-col gap-6 items-center py-12'>
           <XCircle className='h-16 w-16 text-destructive' />
-          <h1 className='font-bold text-2xl lg:text-3xl'>Invalid Payment</h1>
-          <p>No payment information found.</p>
+          <h1 className='font-bold text-2xl lg:text-3xl'>{t('Invalid Payment')}</h1>
+          <p>{t('No payment information found')}</p>
           <Button asChild>
-            <Link href='/'>Return to Home</Link>
+            <Link href='/'>{t('Return to Home')}</Link>
           </Button>
         </div>
       </div>
@@ -125,17 +138,17 @@ function MoyasarPaymentSuccessContent({
         <div className='flex flex-col gap-6 items-center py-12'>
           <XCircle className='h-16 w-16 text-destructive' />
           <h1 className='font-bold text-2xl lg:text-3xl'>
-            Payment Not Completed
+            {t('Payment Not Completed')}
           </h1>
           <p className='text-muted-foreground text-center'>{paymentError}</p>
           <div className='flex gap-4'>
             {orderId && (
               <Button asChild>
-                <Link href={`/checkout/${orderId}`}>Try Again</Link>
+                <Link href={`/checkout/${orderId}`}>{t('Try Again')}</Link>
               </Button>
             )}
             <Button variant='outline' asChild>
-              <Link href='/'>Return to Home</Link>
+              <Link href='/'>{t('Return to Home')}</Link>
             </Button>
           </div>
         </div>
@@ -148,18 +161,17 @@ function MoyasarPaymentSuccessContent({
       <div className='flex flex-col gap-6 items-center py-12'>
         <CheckCircle className='h-16 w-16 text-green-500' />
         <h1 className='font-bold text-2xl lg:text-3xl'>
-          Thanks for your purchase!
+          {t('Thanks for your purchase')}
         </h1>
         <p className='text-muted-foreground text-center'>
-          We are now processing your order. You will receive a confirmation
-          email shortly.
+          {t('We are now processing your order, you will receive a confirmation email shortly')}
         </p>
         <div className='flex gap-4'>
           <Button asChild>
-            <Link href={`/account/orders/${orderId}`}>View Order</Link>
+            <Link href={`/account/orders/${orderId}`}>{t('View Order')}</Link>
           </Button>
           <Button variant='outline' asChild>
-            <Link href='/'>Continue Shopping</Link>
+            <Link href='/'>{t('Continue Shopping')}</Link>
           </Button>
         </div>
       </div>
@@ -174,13 +186,14 @@ export default function MoyasarPaymentSuccessPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  const t = useTranslations()
   return (
     <Suspense
       fallback={
         <div className='max-w-4xl w-full mx-auto space-y-8'>
           <div className='flex flex-col gap-6 items-center py-12'>
             <Loader2 className='h-12 w-12 animate-spin text-primary' />
-            <p>Processing your payment...</p>
+            <p>{t('Processing your payment')}</p>
           </div>
         </div>
       }

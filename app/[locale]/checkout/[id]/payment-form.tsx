@@ -164,7 +164,7 @@ export default function OrderPaymentForm({
                 <span>{t('Payment Method')}</span>
               </div>
               <div className='col-span-2'>
-                <p>{paymentMethod}</p>
+                <p>{t.has(paymentMethod) ? t(paymentMethod) : paymentMethod}</p>
               </div>
             </div>
           </div>

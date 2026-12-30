@@ -8,6 +8,7 @@ import { IWebPageInput, IWebPageUpdate } from '@/types'
 import { WebPageInputSchema, WebPageUpdateSchema } from '../validator'
 import { revalidateAllLocales } from '../utils-serverOnly'
 import { logAdminAudit } from '../audit'
+import { actionMessage } from '../action-message'
 
 
 // DELETE WEB PAGE - ADMIN
@@ -32,7 +33,7 @@ export const deleteWebPage = async (id:string) => {
          await revalidateAllLocales('/admin/web-pages')
         return {
          success: true,
-         message: 'Web page deleted successfully',   
+         message: await actionMessage('action_WebPageDeleted'),   
         }
 
     } catch (error) {
@@ -117,7 +118,7 @@ export async function createWebPage(data: IWebPageInput) {
 
     return {
       success: true,
-      message: 'WebPage created successfully',
+      message: await actionMessage('action_WebPageCreated'),
     }
 
   } catch (error) {
@@ -155,7 +156,7 @@ export async function updateWebPage(data: IWebPageUpdate) {
     
     return {
       success: true,
-      message: 'WebPage updated successfully',
+      message: await actionMessage('action_WebPageUpdated'),
     }
   } catch (error){
      return { success: false, message: formatError(error) }

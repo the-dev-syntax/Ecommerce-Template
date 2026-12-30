@@ -10,6 +10,7 @@ import { formatError } from '@/lib/utils'
 import { revalidateAllLocales } from '@/lib/utils-serverOnly'
 import { clearShippingRatesCache } from '@/lib/shipping/rates'
 import { logAdminAudit } from '@/lib/audit'
+import { actionMessage } from '../action-message'
 
 export async function getShippingRatesAdmin() {
   requireAdmin(await auth())
@@ -42,7 +43,7 @@ export async function upsertShippingRate(input: IShippingRate & { _id?: string }
       return {
         success: false,
         message:
-          'A rate for this carrier, service and area already exists. Edit that rate instead.',
+          await actionMessage('action_RateExists'),
       }
     }
 
@@ -67,7 +68,7 @@ export async function upsertShippingRate(input: IShippingRate & { _id?: string }
     clearShippingRatesCache()
     await revalidateAllLocales('/admin/shipping')
     await revalidateAllLocales('/checkout')
-    return { success: true, message: 'Shipping rate saved' }
+    return { success: true, message: await actionMessage('action_ShippingRateSaved') }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }
@@ -97,7 +98,7 @@ export async function deleteShippingRate(id: string) {
     clearShippingRatesCache()
     await revalidateAllLocales('/admin/shipping')
     await revalidateAllLocales('/checkout')
-    return { success: true, message: 'Shipping rate deleted' }
+    return { success: true, message: await actionMessage('action_ShippingRateDeleted') }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }
@@ -119,7 +120,7 @@ export async function toggleShippingRate(id: string, isActive: boolean) {
     clearShippingRatesCache()
     await revalidateAllLocales('/admin/shipping')
     await revalidateAllLocales('/checkout')
-    return { success: true, message: 'Shipping rate updated' }
+    return { success: true, message: await actionMessage('action_ShippingRateUpdated') }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }

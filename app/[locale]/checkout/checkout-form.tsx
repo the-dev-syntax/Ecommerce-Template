@@ -238,12 +238,10 @@ const CheckoutForm = ({
       // product/variant disappeared or the address is not serviceable.
       await setShippingAddress({ ...values, phone })
       setIsAddressSelected(true)
-    } catch (error) {
+    } catch {
       toast({
         description:
-          error instanceof Error
-            ? error.message
-            : 'Unable to save this address. Please review your cart.',
+          t('Unable to save this address, please review your cart'),
         variant: 'destructive',
       })
     } finally {
@@ -321,7 +319,7 @@ const CheckoutForm = ({
 
     if (items.length === 0) {
       toast({
-        description: 'Your cart is empty',
+        description: t('Your cart is empty'),
         variant: 'destructive',
       })
       return
@@ -329,7 +327,7 @@ const CheckoutForm = ({
 
     if (!shippingAddress) {
       toast({
-        description: 'Please enter a shipping address',
+        description: t('Please enter a shipping address'),
         variant: 'destructive',
       })
       setIsAddressSelected(false)
@@ -338,7 +336,7 @@ const CheckoutForm = ({
 
     if (!selectedDelivery || selectedDeliveryIndex < 0) {
       toast({
-        description: 'Please select a delivery date',
+        description: t('Please select a delivery date'),
         variant: 'destructive',
       })
       return
@@ -797,7 +795,7 @@ const CheckoutForm = ({
                   <span>{t('Payment Method')}</span>
                 </div>
                 <div className='col-span-5 '>
-                  <p>{paymentMethod}</p>
+                  <p>{t.has(paymentMethod) ? t(paymentMethod) : paymentMethod}</p>
                 </div>
                 <div className='col-span-2'>
                   <Button
@@ -828,7 +826,7 @@ const CheckoutForm = ({
                             description:
                               error instanceof Error
                                 ? error.message
-                                : t('Something went wrong. Please try again.'),
+                                : t('Something went wrong, please try again'),
                           })
                         })
                       }}
@@ -843,7 +841,7 @@ const CheckoutForm = ({
                             className='font-bold pl-2 cursor-pointer'
                             htmlFor={`payment-${pm.name}`}
                           >
-                            {pm.name}
+                            {t.has(pm.name) ? t(pm.name) : pm.name}
                           </Label>
                         </div>
                       ))}
@@ -1024,7 +1022,7 @@ const CheckoutForm = ({
                                           error instanceof Error
                                             ? error.message
                                             : t(
-                                                'Something went wrong. Please try again.'
+                                                'Something went wrong, please try again'
                                               ),
                                       })
                                     }

@@ -73,6 +73,7 @@ import {
   RecoveryRetryError,
   type RecoveryOutcome,
 } from '../orders/payment-recovery'
+import { actionMessage } from '../action-message'
 
 function recoveryActionMessage(
   outcome: RecoveryOutcome,
@@ -308,7 +309,7 @@ export const createOrder = async (clientSideCart: Cart) => {
     )
     return {
       success: true,
-      message: 'Order placed successfully',
+      message: await actionMessage('action_OrderPlaced'),
       data: { orderId: createdOrder._id.toString() },
     }
   } catch (error) {
@@ -583,7 +584,7 @@ export async function createPayPalOrder(orderId: string) {
     if (existingOrderId) {
       return {
         success: true,
-        message: 'PayPal order already created',
+        message: await actionMessage('action_PayPalOrderAlreadyCreated'),
         data: existingOrderId,
       }
     }
@@ -608,7 +609,7 @@ export async function createPayPalOrder(orderId: string) {
 
     return {
       success: true,
-      message: 'PayPal order created successfully',
+      message: await actionMessage('action_PayPalOrderCreated'),
       data: paypalOrder.id,
     }
   } catch (err) {
@@ -638,7 +639,7 @@ export async function approvePayPalOrder(
     if (order.isPaid) {
       return {
         success: true,
-        message: 'Your order has already been paid by PayPal',
+        message: await actionMessage('action_PayPalAlreadyPaid'),
       }
     }
     if (!isPaymentProvider(order.paymentMethod, 'paypal'))
@@ -743,14 +744,14 @@ export async function approvePayPalOrder(
 
     return {
       success: true,
-      message: 'Your order has been successfully paid by PayPal',
+      message: await actionMessage('action_PayPalPaidSuccess'),
     }
   } catch (err) {
     if (err instanceof RecoveryRetryError) {
       return {
         success: true,
         recovery: 'pending',
-        message: 'Payment was received; the refund is still being processed.',
+        message: await actionMessage('Payment was received, the refund is still being processed'),
       }
     }
     return { success: false, message: formatError(err) }
@@ -782,7 +783,7 @@ export async function updateOrderToPaidByStripe(
 
     if (order.isPaid) {
       await revalidateAllLocales(`/account/orders/${orderId}`)
-      return { success: true, message: 'Order already paid' }
+      return { success: true, message: await actionMessage('action_OrderAlreadyPaid') }
     }
 
     if (order.isCancelled) throw new Error('Order is cancelled')
@@ -794,7 +795,7 @@ export async function updateOrderToPaidByStripe(
     const paymentIntent = await retrieveStripeIntent(paymentIntentId)
 
     if (paymentIntent.status !== 'succeeded')
-      return { success: false, message: 'Payment not completed' }
+      return { success: false, message: await actionMessage('action_PaymentNotCompleted') }
 
     if (paymentIntent.metadata.orderId !== orderId)
       throw new Error('Payment intent does not match this order')
@@ -840,13 +841,13 @@ export async function updateOrderToPaidByStripe(
       }
     }
 
-    return { success: true, message: 'Order paid successfully' }
+    return { success: true, message: await actionMessage('action_OrderPaid') }
   } catch (err) {
     if (err instanceof RecoveryRetryError) {
       return {
         success: true,
         recovery: 'pending',
-        message: 'Payment was received; the refund is still being processed.',
+        message: await actionMessage('Payment was received, the refund is still being processed'),
       }
     }
     return { success: false, message: formatError(err) }
@@ -878,7 +879,7 @@ export async function updateOrderToPaidByMoyasar(
 
     if (order.isPaid) {
       await revalidateAllLocales(`/account/orders/${orderId}`)
-      return { success: true, message: 'Order already paid' }
+      return { success: true, message: await actionMessage('action_OrderAlreadyPaid') }
     }
 
     if (order.isCancelled) throw new Error('Order is cancelled')
@@ -892,7 +893,7 @@ export async function updateOrderToPaidByMoyasar(
     const payment = await fetchMoyasarPayment(paymentId)
 
     if (!isMoyasarPaid(payment.status))
-      return { success: false, message: 'Payment not completed' }
+      return { success: false, message: await actionMessage('action_PaymentNotCompleted') }
 
     if (payment.metadata?.orderId !== String(order._id))
       throw new Error('Payment does not match this order')
@@ -938,13 +939,13 @@ export async function updateOrderToPaidByMoyasar(
       }
     }
 
-    return { success: true, message: 'Order paid successfully' }
+    return { success: true, message: await actionMessage('action_OrderPaid') }
   } catch (err) {
     if (err instanceof RecoveryRetryError) {
       return {
         success: true,
         recovery: 'pending',
-        message: 'Payment was received; the refund is still being processed.',
+        message: await actionMessage('Payment was received, the refund is still being processed'),
       }
     }
     return { success: false, message: formatError(err) }
@@ -1058,12 +1059,12 @@ export async function createStripePaymentIntent(orderId: string): Promise<{ clie
     if (!order) throw new Error('Order not found')
 
     if (!isAdminOrOwner(session.user.id, session.user.role, order.user?._id))
-      return { error: 'Error accessing order' }
+      return { error: await actionMessage('action_ErrorAccessingOrder') }
 
     if (!isPaymentProvider(order.paymentMethod, 'stripe') || order.isPaid)
-      return { error: 'Not payable via Stripe' }
-    if (order.isCancelled) return { error: 'Order is cancelled' }
-    if (order.totalPrice <= 0) return { error: 'Order total is invalid' }
+      return { error: await actionMessage('action_NotPayableStripe') }
+    if (order.isCancelled) return { error: await actionMessage('action_OrderCancelled') }
+    if (order.totalPrice <= 0) return { error: await actionMessage('action_OrderTotalInvalid') }
 
     // Refresh the stock hold while the customer completes 3-D Secure/redirect.
     await extendStockReservation(order._id)
@@ -1075,16 +1076,16 @@ export async function createStripePaymentIntent(orderId: string): Promise<{ clie
     if (order.stripePaymentIntentId) {
       const existing = await retrieveStripeIntent(order.stripePaymentIntentId)
       if (existing.metadata.orderId !== order._id.toString())
-        return { error: 'Payment intent does not match this order' }
+        return { error: await actionMessage('action_IntentMismatch') }
       if (
         existing.amount !== Math.round(order.totalPrice * 100) ||
         existing.currency.toLowerCase() !== currency
       )
-        return { error: 'Payment intent does not match this order total' }
+        return { error: await actionMessage('action_IntentTotalMismatch') }
       if (existing.status === 'succeeded')
-        return { error: 'Order is already paid' }
+        return { error: await actionMessage('action_OrderIsAlreadyPaid') }
       if (existing.status === 'processing' || existing.status === 'requires_capture')
-        return { error: 'Payment is already processing' }
+        return { error: await actionMessage('action_PaymentProcessing') }
       if (
         ['requires_payment_method', 'requires_confirmation', 'requires_action'].includes(
           existing.status
@@ -1107,7 +1108,7 @@ export async function createStripePaymentIntent(orderId: string): Promise<{ clie
     }
 
     if (!paymentIntent.client_secret)
-      return { error: 'Could not initialize payment' }
+      return { error: await actionMessage('action_CouldNotInitPayment') }
 
     return { clientSecret: paymentIntent.client_secret }
   } catch (error) {
@@ -1575,7 +1576,7 @@ export async function deleteOrder(id: string) {
       return {
         success: false,
         message:
-          'Paid orders cannot be deleted. Keep them for accounting and order history.',
+          await actionMessage('action_PaidOrderDeleteBlocked'),
       }
     }
 
@@ -1596,7 +1597,7 @@ export async function deleteOrder(id: string) {
 
     return {
       success: true,
-      message: 'Order deleted successfully',
+      message: await actionMessage('action_OrderDeleted'),
     }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -1649,7 +1650,7 @@ export async function updateOrderToPaid(orderId: string) {
     if (existingRecovery) return existingRecovery
 
     if (order.isPaid)
-      return { success: true, message: 'Order is already paid' }
+      return { success: true, message: await actionMessage('action_OrderIsAlreadyPaid') }
     if (order.isCancelled) throw new Error('Order is cancelled')
     if (order.paymentMethod !== 'Cash On Delivery')
       throw new Error(
@@ -1695,13 +1696,13 @@ export async function updateOrderToPaid(orderId: string) {
       }
     }
 
-    return { success: true, message: 'Order paid successfully' }
+    return { success: true, message: await actionMessage('action_OrderPaid') }
   } catch (err) {
     if (err instanceof RecoveryRetryError) {
       return {
         success: true,
         recovery: 'pending',
-        message: 'Payment was received; the refund is still being processed.',
+        message: await actionMessage('Payment was received, the refund is still being processed'),
       }
     }
     return { success: false, message: formatError(err) }
@@ -1769,7 +1770,7 @@ export async function shipOrder(
     await revalidateAllLocales(`/account/orders/${orderId}`)
     await revalidateAllLocales(`/admin/orders/${orderId}`)
     await revalidateAllLocales('/admin/orders')
-    return { success: true, message: 'Order marked as shipped' }
+    return { success: true, message: await actionMessage('action_OrderMarkedShipped') }
   } catch (err) {
     return { success: false, message: formatError(err) }
   }
@@ -1784,7 +1785,7 @@ export async function deliverOrder(orderId: string) {
     await connectToDatabase()
 
     const order = await recordDelivery(orderId, session?.user)
-    if (!order) return { success: true, message: 'Order is already delivered' }
+    if (!order) return { success: true, message: await actionMessage('action_OrderAlreadyDelivered') }
 
     try {
       if (order.user?.email) await sendAskReviewOrderItems({ order })
@@ -1807,7 +1808,7 @@ export async function deliverOrder(orderId: string) {
     await revalidateAllLocales(`/admin/orders/${orderId}`)
     await revalidateAllLocales('/admin/orders')
 
-    return { success: true, message: 'Order delivered successfully' }
+    return { success: true, message: await actionMessage('action_OrderDelivered') }
     
   } catch (err) {
     return { success: false, message: formatError(err) }
@@ -1839,7 +1840,7 @@ export async function resendOrderReceipt(orderId: string) {
       entityId: orderId,
     })
 
-    return { success: true, message: 'Receipt email sent' }
+    return { success: true, message: await actionMessage('action_ReceiptSent') }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }

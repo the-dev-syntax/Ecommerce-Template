@@ -16,6 +16,7 @@ import {
 } from '@/lib/product-expiry'
 import { formatError } from '@/lib/utils'
 import { revalidateAllLocales } from '@/lib/utils-serverOnly'
+import { actionMessage } from '../action-message'
 
 const DEFAULT_LOW_STOCK_THRESHOLD = 5
 
@@ -262,7 +263,7 @@ export async function adjustInventory(input: z.infer<typeof AdjustInventorySchem
 
     return {
       success: true,
-      message: 'Inventory adjusted successfully',
+      message: await actionMessage('action_InventoryAdjusted'),
       data: { previousStock, newStock },
     }
   } catch (error) {

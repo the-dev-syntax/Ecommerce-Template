@@ -23,6 +23,8 @@ import StructuredData from '@/components/shared/structured-data'
 import {
   getLocalizedCopy,
   resolveSeoDescription,
+  resolveStoreAddress,
+  resolveStoreSlogan,
 } from '@/lib/business-starting-info'
 
 // Force dynamic rendering - required because layout uses database calls and cookies
@@ -50,7 +52,7 @@ export async function generateMetadata(props: {
   return {
     title: {
       template: defaultTitle,
-      default: `${name}. ${slogan}`,
+      default: `${name}. ${resolveStoreSlogan(locale, slogan)}`,
     },
     description: seoDescription,
     metadataBase: new URL(siteUrl),
@@ -144,6 +146,7 @@ export default async function AppLayout({
     siteUrl,
     setting.site.logo || setting.brand.logoDark
   )
+  const localizedAddress = resolveStoreAddress(locale, setting.site.address)
   const structuredData = [
     {
       '@context': 'https://schema.org',
@@ -154,10 +157,10 @@ export default async function AppLayout({
       logo: logoUrl,
       email: setting.site.email || undefined,
       telephone: setting.site.phone || undefined,
-      address: setting.site.address
+      address: localizedAddress
         ? {
             '@type': 'PostalAddress',
-            streetAddress: setting.site.address,
+            streetAddress: localizedAddress,
             addressCountry: setting.seller?.country || 'SA',
           }
         : undefined,

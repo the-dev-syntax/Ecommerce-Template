@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import React from 'react'
+import { getTranslations } from 'next-intl/server'
 import { auth } from '@/auth'
 import { getOrderById } from '@/lib/actions/order.actions'
 import { getMoyasarPublishableKey } from '@/lib/env'
@@ -9,8 +10,11 @@ import PaymentForm from './payment-form'
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
-export const metadata = {
-  title: 'Payment',
+export async function generateMetadata() {
+  const t = await getTranslations()
+  return {
+    title: t('Payment'),
+  }
 }
 
 const CheckoutPaymentPage = async (props: { params: Promise<{ id: string }> }) => {

@@ -5,6 +5,9 @@ import {
   businessStartingInfo,
   getLocalizedCopy,
   resolveSeoDescription,
+  resolveStoreAddress,
+  resolveStoreCopyright,
+  resolveStoreSlogan,
 } from '../lib/business-starting-info'
 
 test('brand copy: exposes English and Arabic SEO descriptions, short bios and intros', () => {
@@ -47,5 +50,28 @@ test('brand copy: Arabic SEO description is the default but admin overrides win'
   assert.equal(
     resolveSeoDescription('ar', 'Custom pharmacy description'),
     'Custom pharmacy description'
+  )
+})
+
+test('brand copy: Arabic default slogan, copyright and address win unless customised', () => {
+  assert.equal(
+    resolveStoreCopyright('ar', businessStartingInfo.copy.copyright),
+    '2026، HDH Store. جميع الحقوق محفوظة.'
+  )
+  assert.equal(
+    resolveStoreAddress('ar', businessStartingInfo.contact.addressEn),
+    businessStartingInfo.contact.addressAr
+  )
+  assert.equal(
+    resolveStoreSlogan('ar', businessStartingInfo.copy.slogan),
+    'بشرة صحية، عناية صيدلية موثوقة.'
+  )
+  assert.equal(
+    resolveStoreCopyright('ar', 'Custom copyright'),
+    'Custom copyright'
+  )
+  assert.equal(
+    resolveStoreAddress('en-US', businessStartingInfo.contact.addressEn),
+    businessStartingInfo.contact.addressEn
   )
 })

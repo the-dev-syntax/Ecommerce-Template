@@ -140,7 +140,7 @@ const WebPageForm = ({
                 <FormControl>
                   <div className='relative'>
                     <Input
-                      aria-label="Regenerate slug"
+                      aria-label={t('Regenerate slug')}
                       placeholder={t('Enter slug')}
                       className='pl-8'
                       {...field}
@@ -209,7 +209,7 @@ const WebPageForm = ({
                     onCheckedChange={(val) => field.onChange(Boolean(val))}
                   />
                 </FormControl>
-                <FormLabel>Is Published?</FormLabel>
+                <FormLabel>{t('Is Published?')}</FormLabel>
               </FormItem>
             )}
           />
@@ -221,7 +221,11 @@ const WebPageForm = ({
             disabled={form.formState.isSubmitting}
             className='button col-span-2 w-full'
           >
-            {form.formState.isSubmitting ? 'Submitting...' : `${type} Page `}
+            {form.formState.isSubmitting
+              ? t('Submitting')
+              : type === 'Create'
+                ? t('Create Page')
+                : t('Update Page')}
           </Button>
         </div>
       </form>

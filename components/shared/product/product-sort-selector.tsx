@@ -42,14 +42,17 @@ export default function ProductSortSelector({
     >
       <SelectTrigger>
         <SelectValue>
-          Sort By: {sortOrders.find((s) => s.value === sort)?.name ?? t('Best selling')}
+          {t('Sort By')}:{' '}
+          {t.has(sortOrders.find((s) => s.value === sort)?.name ?? '')
+            ? t(sortOrders.find((s) => s.value === sort)!.name)
+            : (sortOrders.find((s) => s.value === sort)?.name ?? t('Best selling'))}
         </SelectValue>
       </SelectTrigger>
 
       <SelectContent>
         {sortOrders.map((s) => (
           <SelectItem key={s.value} value={s.value}>
-            {s.name}
+            {t.has(s.name) ? t(s.name) : s.name}
           </SelectItem>
         ))}
       </SelectContent>

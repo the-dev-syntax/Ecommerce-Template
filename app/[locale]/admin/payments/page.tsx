@@ -127,7 +127,9 @@ export default async function PaymentsAdminPage() {
               {Array.from(totals.byProvider.entries()).map(
                 ([provider, values]) => (
                   <TableRow key={provider}>
-                    <TableCell>{provider}</TableCell>
+                    <TableCell>
+                      {provider === 'Unknown' ? t('Unknown') : provider}
+                    </TableCell>
                     <TableCell className='text-end'>{values.count}</TableCell>
                     <TableCell className='text-end'>
                       {formatCurrency(values.gross, currency)}

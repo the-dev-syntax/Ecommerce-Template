@@ -253,7 +253,7 @@ export default function OverviewReport({
             <CardHeader>
               <CardTitle>{t('Product Performance')}</CardTitle>
               <CardDescription>
-                {formatDateTime(date!.from!).dateOnly} to{' '}
+                {formatDateTime(date!.from!).dateOnly} {t('to')}{' '}
                 {formatDateTime(date!.to!).dateOnly}
               </CardDescription>
             </CardHeader>

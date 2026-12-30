@@ -63,7 +63,7 @@ export default async function AccountPage() {
               <div>
                 <h2 className='text-xl font-bold'>{t('Addresses')}</h2>
                 <p className='text-muted-foreground'>
-                  Edit, remove or set default address
+                  {t('Edit, remove or set default address')}
                 </p>
               </div>
             </CardContent>

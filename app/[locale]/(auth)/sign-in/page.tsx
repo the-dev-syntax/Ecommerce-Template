@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import { Link } from '@/i18n/routing'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 
 import { auth } from '@/auth'
 import SeparatorWithOr from '@/components/shared/separator-or'
@@ -12,14 +13,18 @@ import { getSetting } from '@/lib/actions/setting.actions'
 import { GoogleSignInForm } from './google-signin-form'
 import { safeCallbackUrl } from '@/lib/utils'
 
-export const metadata: Metadata = {
-  title: 'Sign In',
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return {
+    title: t('Sign In'),
+    robots: { index: false, follow: false },
+  }
 }
 
 export default async function SignIn(props: { searchParams: Promise<{ callbackUrl: string }> }) {
   
   const searchParams = await props.searchParams
+  const t = await getTranslations()
 
   const { callbackUrl: rawCallbackUrl = '/' } = searchParams
   const callbackUrl = safeCallbackUrl(rawCallbackUrl)
@@ -36,7 +41,7 @@ export default async function SignIn(props: { searchParams: Promise<{ callbackUr
     <div className='w-full'>
       <Card>
         <CardHeader>
-          <CardTitle className='text-2xl'>Sign In</CardTitle>
+          <CardTitle className='text-2xl'>{t('Sign In')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div>
@@ -48,10 +53,10 @@ export default async function SignIn(props: { searchParams: Promise<{ callbackUr
             </div>
         </CardContent>
       </Card>
-      <SeparatorWithOr>New to {site.name}?</SeparatorWithOr>
+      <SeparatorWithOr>{t('New to {name}?', { name: site.name })}</SeparatorWithOr>
       <Link href={`/sign-up?callbackUrl=${encodeURIComponent(callbackUrl)}`}>
         <Button className='w-full' variant='outline'>
-          Create your {site.name} account
+          {t('Create your {name} account', { name: site.name })}
         </Button>
       </Link>
     </div>

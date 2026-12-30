@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { getWebPageBySlug } from '@/lib/actions/web-page.actions'
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import { buildPageMetadata } from '@/lib/seo';
+import { getLocalizedWebPage } from '@/lib/localized-pages';
 import ContactForm from './contact-form';
 
 // Force dynamic rendering - this page depends on database queries
@@ -16,41 +17,33 @@ export async function generateMetadata(props: {
   const { slug, locale } = params
   const webPage = await getWebPageBySlug(slug)
   if (!webPage) notFound()
+  const localized = getLocalizedWebPage(locale, webPage)
   return buildPageMetadata({
     locale,
     path: `/page/${slug}`,
-    title: webPage.title,
-    description: webPage.content.slice(0, 160),
+    title: localized.title,
+    description: localized.content.slice(0, 160),
   })
 }
 
 export default async function ProductDetailsPage(props: {
-  params: Promise<{ slug: string }>
+  params: Promise<{ slug: string; locale: string }>
   // searchParams: Promise<{ page: string; color: string; size: string }>
 }) {
   const params = await props.params
-  const { slug } = params
+  const { slug, locale } = params
 
   const webPage = await getWebPageBySlug(slug)
   if (!webPage) notFound()
+  const localized = getLocalizedWebPage(locale, webPage)
   
   return (
     <div className='w-full max-w-7xl mx-auto px-4 min-h-screen'>
        <article className="prose dark:prose-invert w-full max-w-full sm:max-w-2xl md:max-w-5xl px-4 mx-auto">
-        <h1>{webPage.title}</h1>
-        <MarkdownRenderer content={webPage.content} />
+        <h1>{localized.title}</h1>
+        <MarkdownRenderer content={localized.content} />
       </article>
       {slug === 'contact-us' && <ContactForm />}
     </div>
   )
 }
-
-/*
-<MDEditor
-          value={webPage.content}                               
-          previewOptions={{
-              rehypePlugins: [[rehypeSanitize, secureSchema]],
-          }}
-          style={{ width: '100%' }}          
-        />
-*/

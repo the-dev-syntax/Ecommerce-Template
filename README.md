@@ -166,6 +166,19 @@ Operational references:
   layout no longer imports `next/font/google`, so dev/build do not depend on
   `fonts.gstatic.com` (which broke Turbopack dev with an internal font module
   error). The admin `brand.fontFamily` setting still drives the font stack.
+- **Arabic experience / localization**: all remaining hardcoded UI strings in
+  auth, email verification, payment success pages, checkout, account, shared
+  dialogs/carousel/theme switcher, sort selectors and admin screens were moved
+  into `messages/en-US.json`, `messages/ar.json` and `messages/fr.json` (key
+  sets stay in sync at 1059 keys). Server-action messages are resolved in the
+  request locale through `lib/action-message.ts` (English fallback outside a
+  request/tests). Shipped legal/CMS pages render Arabic translations through
+  `lib/localized-pages.ts` for Arabic shoppers while leaving admin-customised
+  or non-seeded pages untouched; default copyright, slogan and address are
+  localized by `resolveStoreCopyright`/`resolveStoreSlogan`/
+  `resolveStoreAddress` while preserving admin overrides, and currency,
+  payment method and sort labels are translated where displayed. Global error
+  fallback text is localized by document language.
 - **Hobby-plan test deployments**: `vercel.json` is temporarily removed
   because Vercel Hobby rejects the production sub-daily cron schedules at
   deploy time. Restore a `vercel.json` `crons` array with the three schedules

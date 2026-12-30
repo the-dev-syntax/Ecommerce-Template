@@ -8,8 +8,11 @@ import ZatcaStatusPanel from '@/components/shared/order/zatca-status-panel'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 
-export const metadata = {
-  title: 'Order Details',
+export async function generateMetadata() {
+  const t = await getTranslations()
+  return {
+    title: t('Order Details'),
+  }
 }
 
 const OrderDetailsPage = async (props: {

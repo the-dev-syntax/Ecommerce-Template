@@ -20,12 +20,13 @@ import {
 } from '@/lib/mfa'
 import { limitAuthActionsByIP } from '@/lib/rate-limit'
 import { logAdminAudit } from '@/lib/audit'
+import { actionMessage } from '../action-message'
 
 export async function startTwoFactorSetup() {
   try {
     const session = await auth()
     if (!session?.user?.id) {
-      return { success: false as const, message: 'Authentication required' }
+      return { success: false as const, message: await actionMessage('action_AuthRequired') }
     }
     await limitAuthActionsByIP()
     await connectToDatabase()
@@ -33,11 +34,11 @@ export async function startTwoFactorSetup() {
     const user = await User.findById(session.user.id).select(
       'email twoFactorEnabled'
     )
-    if (!user) return { success: false as const, message: 'User not found' }
+    if (!user) return { success: false as const, message: await actionMessage('action_UserNotFound') }
     if (user.twoFactorEnabled) {
       return {
         success: false as const,
-        message: 'Two-factor authentication is already enabled',
+        message: await actionMessage('action_2FAAlreadyEnabled'),
       }
     }
 
@@ -63,7 +64,7 @@ export async function startTwoFactorSetup() {
     )
     return {
       success: false as const,
-      message: 'Unable to start two-factor setup. Please try again.',
+      message: await actionMessage('action_Start2FAFailed'),
     }
   }
 }
@@ -72,7 +73,7 @@ export async function enableTwoFactor(code: string) {
   try {
     const session = await auth()
     if (!session?.user?.id) {
-      return { success: false as const, message: 'Authentication required' }
+      return { success: false as const, message: await actionMessage('action_AuthRequired') }
     }
     await limitAuthActionsByIP()
     await connectToDatabase()
@@ -80,14 +81,14 @@ export async function enableTwoFactor(code: string) {
     const user = await User.findById(session.user.id).select(
       '+twoFactorPendingSecret twoFactorEnabled'
     )
-    if (!user) return { success: false as const, message: 'User not found' }
+    if (!user) return { success: false as const, message: await actionMessage('action_UserNotFound') }
 
     const pending = user.twoFactorPendingSecret
     const secret = pending ? decryptMfaSecret(pending) : null
     if (!secret || !verifyTotp(secret, code ?? '')) {
       return {
         success: false as const,
-        message: 'Invalid authentication code. Check your device clock and try again.',
+        message: await actionMessage('action_InvalidAuthCodeClock'),
       }
     }
 
@@ -125,7 +126,7 @@ export async function enableTwoFactor(code: string) {
     )
     return {
       success: false as const,
-      message: 'Unable to enable two-factor authentication. Please try again.',
+      message: await actionMessage('action_Enable2FAFailed'),
     }
   }
 }
@@ -137,7 +138,7 @@ export async function disableTwoFactor(input: {
   try {
     const session = await auth()
     if (!session?.user?.id) {
-      return { success: false as const, message: 'Authentication required' }
+      return { success: false as const, message: await actionMessage('action_AuthRequired') }
     }
     await limitAuthActionsByIP()
     await connectToDatabase()
@@ -145,17 +146,17 @@ export async function disableTwoFactor(input: {
     const user = await User.findById(session.user.id).select(
       '+password +twoFactorSecret +twoFactorRecoveryCodes twoFactorEnabled'
     )
-    if (!user) return { success: false as const, message: 'User not found' }
+    if (!user) return { success: false as const, message: await actionMessage('action_UserNotFound') }
     if (!user.twoFactorEnabled) {
       return {
         success: false as const,
-        message: 'Two-factor authentication is not enabled',
+        message: await actionMessage('action_2FANotEnabled'),
       }
     }
     if (!user.password) {
       return {
         success: false as const,
-        message: 'Password confirmation is required',
+        message: await actionMessage('action_PasswordConfirmationRequired'),
       }
     }
 
@@ -164,7 +165,7 @@ export async function disableTwoFactor(input: {
       user.password
     )
     if (!passwordMatches) {
-      return { success: false as const, message: 'Current password is incorrect' }
+      return { success: false as const, message: await actionMessage('Current password is incorrect') }
     }
 
     const verification = verifySecondFactor({
@@ -175,7 +176,7 @@ export async function disableTwoFactor(input: {
     if (!verification.valid) {
       return {
         success: false as const,
-        message: 'Invalid authentication code',
+        message: await actionMessage('action_InvalidAuthCode'),
       }
     }
 
@@ -208,7 +209,7 @@ export async function disableTwoFactor(input: {
     )
     return {
       success: false as const,
-      message: 'Unable to disable two-factor authentication. Please try again.',
+      message: await actionMessage('action_Disable2FAFailed'),
     }
   }
 }

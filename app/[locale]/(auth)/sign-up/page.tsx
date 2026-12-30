@@ -6,9 +6,12 @@ import SignUpForm from './signup-form'
 import { getTranslations } from 'next-intl/server'
 import { safeCallbackUrl } from '@/lib/utils'
 
-export const metadata: Metadata = {
-  title: 'Sign Up',
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return {
+    title: t('Sign Up'),
+    robots: { index: false, follow: false },
+  }
 }
 
 export default async function SignUpPage(props: { searchParams: Promise<{ callbackUrl: string  }> }) {

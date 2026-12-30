@@ -29,7 +29,12 @@ export default function ContactForm() {
     setStatus(null)
     try {
       const result = await submitContactMessage(form)
-      setStatus(result)
+      setStatus({
+        success: result.success,
+        message: result.success
+          ? t('Your message has been sent, we will reply soon')
+          : t('Unable to send your message, please try again'),
+      })
       if (result.success) {
         setForm({ name: '', email: '', subject: '', message: '', website: '' })
       }

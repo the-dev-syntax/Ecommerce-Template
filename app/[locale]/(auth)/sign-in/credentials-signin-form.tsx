@@ -35,11 +35,12 @@ const signInDefaultValues = {
 }
 
 function VerificationMessage( {isVerified} : {isVerified: boolean} ) {
+  const t = useTranslations()
 
   if (isVerified) {
     return (
       <div className="mb-4 p-3 bg-green-100 text-green-800 border border-green-200 rounded-md">
-        ✅ Your email has been verified successfully! Please log in to continue.
+        ✅ {t('EmailVerifiedSuccess')}
       </div>
     );
   }
@@ -72,8 +73,8 @@ export default function CredentialsSignInForm() {
         totp: data.totp,
       })
       toast({
-        title: 'success',
-        description: 'successfully signed in',
+        title: t('Success'),
+        description: t('Signed in successfully'),
         variant: 'default',
       })
       redirect(callbackUrl)
@@ -82,8 +83,8 @@ export default function CredentialsSignInForm() {
         throw error
       }
       toast({
-        title: 'Error',
-        description: 'Invalid email or password',
+        title: t('Error'),
+        description: t('Invalid email or password'),
         variant: 'destructive',
       })
     }
@@ -105,9 +106,9 @@ export default function CredentialsSignInForm() {
               name='email'
               render={({ field }) => (
                 <FormItem className='w-full'>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>{t('Email')}</FormLabel>
                   <FormControl>
-                    <Input placeholder='Enter email address' {...field} />
+                    <Input placeholder={t('Enter email address')} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -119,11 +120,11 @@ export default function CredentialsSignInForm() {
               name='password'
               render={({ field }) => (
                 <FormItem className='w-full'>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>{t('Password')}</FormLabel>
                   <FormControl>
                     <Input
                       type='password'
-                      placeholder='Enter password'
+                      placeholder={t('Enter password')}
                       {...field}
                     />
                   </FormControl>
@@ -151,17 +152,18 @@ export default function CredentialsSignInForm() {
             />
 
             <div>
-              <Button type='submit'>Sign In</Button>
+              <Button type='submit'>{t('Sign In')}</Button>
             </div>
-            <div className='text-sm text-right'>
+            <div className='text-sm text-end'>
               <Link href='/forgot-password' className='underline'>
                 {t('Forgot Password')}
               </Link>
             </div>
             <div className='text-sm'>
-              By signing in, you agree to {site.name}&apos;s{' '}
-              <Link href='/page/conditions-of-use'>Conditions of Use</Link> and{' '}
-              <Link href='/page/privacy-policy'>Privacy Notice.</Link>
+              {t('By signing in, you agree to')} {site.name}&apos;s{' '}
+              <Link href='/page/conditions-of-use'>{t('Conditions of Use')}</Link>{' '}
+              {t('and')}{' '}
+              <Link href='/page/privacy-policy'>{t('Privacy Notice')}.</Link>
             </div>
           </div>
         </form>

@@ -17,6 +17,7 @@ import {
   tawkedErrorMessage,
 } from '@/lib/tawked'
 import { formatError } from '@/lib/utils'
+import { actionMessage } from '../action-message'
 
 const OTP_CODE_RE = /^\d{4,8}$/
 
@@ -65,7 +66,7 @@ export async function startPhoneVerification(input: {
       return {
         success: false,
         message:
-          'Enter a valid Saudi mobile number (+966 followed by 9 digits).',
+          await actionMessage('action_ValidSaudiMobile'),
       }
 
     await limitPhoneVerificationStart(userId)
@@ -82,7 +83,7 @@ export async function startPhoneVerification(input: {
     if (verified.has(phone)) {
       return {
         success: true,
-        message: 'This phone number is already verified.',
+        message: await actionMessage('action_PhoneAlreadyVerified'),
         alreadyVerified: true,
         data: { phone },
       }
@@ -114,7 +115,7 @@ export async function startPhoneVerification(input: {
 
     return {
       success: true,
-      message: 'Verification code sent',
+      message: await actionMessage('action_VerificationCodeSent'),
       data: { phone, expiresAt: expiresAt.toISOString() },
     }
   } catch (error) {
@@ -150,7 +151,7 @@ export async function verifyPhoneCode(input: {
     const userId = await requireUserId()
     const code = String(input.code ?? '').trim()
     if (!OTP_CODE_RE.test(code))
-      return { success: false, message: 'Enter the code from the SMS.' }
+      return { success: false, message: await actionMessage('action_EnterSmsCode') }
 
     await limitPhoneVerificationCheck(userId)
     await connectToDatabase()
@@ -164,7 +165,7 @@ export async function verifyPhoneCode(input: {
     const pendingId = user?.phoneOtpId
     const pendingPhone = user?.phoneOtpPhone
     if (!pendingId || !pendingPhone)
-      return { success: false, message: 'Request a new code.' }
+      return { success: false, message: await actionMessage('action_RequestNewCode') }
 
     if (
       user?.phoneOtpExpires &&
@@ -173,7 +174,7 @@ export async function verifyPhoneCode(input: {
       await clearPendingPhoneOtp(userId)
       return {
         success: false,
-        message: 'This code has expired. Request a new one.',
+        message: await actionMessage('action_CodeExpired'),
       }
     }
 
@@ -208,7 +209,7 @@ export async function verifyPhoneCode(input: {
 
       return {
         success: true,
-        message: 'Phone number verified',
+        message: await actionMessage('Phone number verified'),
         data: { phone: pendingPhone },
       }
     }

@@ -82,12 +82,12 @@ export default function CommonForm({
                     step='0.01'
                     min='0'
                     max='1'
-                    placeholder='e.g. 0.15 for 15%'
+                    placeholder={t('VAT rate placeholder')}
                     {...field}
                   />
                 </FormControl>
                 <p className='text-xs text-muted-foreground mt-1'>
-                  Enter as a decimal — e.g. <strong>0.15</strong> = 15% VAT
+                  {t('VAT rate hint')}
                 </p>
                 <FormMessage />
               </FormItem>

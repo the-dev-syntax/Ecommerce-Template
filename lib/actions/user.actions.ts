@@ -17,6 +17,7 @@ import { revalidateAllLocales } from '../utils-serverOnly'
 import { EMAIL_EXPIRATION_TIME, MAX_OTP_ATTEMPTS, OTP_LOCKOUT_TIME, PASSWORD_RESET_EXPIRATION_TIME, CURRENT_TERMS_VERSION } from '../constants'
 import { logAdminAudit } from '../audit'
 import { hasPendingEmailChange } from '../email-change'
+import { actionMessage } from '../action-message'
 
 const clearPendingEmail = {
   pendingEmail: 1,
@@ -110,7 +111,7 @@ export async function registerUser(userSignUp: IUserSignUp) {
       }
       return {
         success: true,
-        message: 'If this email can be used, a verification code has been sent.',
+        message: await actionMessage('action_EmailVerificationCodeSent'),
       }
     }
 
@@ -139,7 +140,7 @@ export async function registerUser(userSignUp: IUserSignUp) {
 
     return {
       success: true,
-      message: 'If this email can be used, a verification code has been sent.',
+      message: await actionMessage('action_EmailVerificationCodeSent'),
     }
   } catch (error) {
     return { success: false, error: formatError(error) }
@@ -171,7 +172,7 @@ export async function updateUserName(user: IUserName) {
 
     return {
       success: true,
-      message: 'User updated successfully',
+      message: await actionMessage('action_UserUpdated'),
       data: JSON.parse(JSON.stringify(updatedUser)), // return updated user to the frontend
     }
   } catch (error) {
@@ -198,12 +199,12 @@ export async function updateUserPassword(values: IChangePassword) {
     if (!user.password)
       return {
         success: false,
-        message: 'This account does not have a password set.',
+        message: await actionMessage('action_NoPasswordSet'),
       }
 
     const isMatch = await bcrypt.compare(currentPassword, user.password)
     if (!isMatch)
-      return { success: false, message: 'Current password is incorrect' }
+      return { success: false, message: await actionMessage('Current password is incorrect') }
 
     const newHash = await bcrypt.hash(newPassword, 12)
 
@@ -224,10 +225,10 @@ export async function updateUserPassword(values: IChangePassword) {
     if (!updated)
       return {
         success: false,
-        message: 'Password was changed by another request. Please try again.',
+        message: await actionMessage('action_PasswordChangedConcurrently'),
       }
 
-    return { success: true, message: 'Password updated successfully' }
+    return { success: true, message: await actionMessage('Password updated successfully') }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }
@@ -245,7 +246,7 @@ export async function revokeAllSessions() {
     })
     if (!user) throw new Error('User not found')
 
-    return { success: true, message: 'Signed out of all devices' }
+    return { success: true, message: await actionMessage('action_SignedOutAllDevices') }
   } catch (error) {
     return { success: false, message: formatError(error) }
   }
@@ -279,7 +280,7 @@ export async function requestPasswordReset(values: IRequestPasswordReset) {
 
       if (!saved.matchedCount) return {
         success: true,
-        message: 'If an account exists for that email, a reset link has been sent.',
+        message: await actionMessage('action_ResetLinkGeneric'),
       }
       const resetLink = new URL(
         `/reset-password?token=${encodeURIComponent(token)}`,
@@ -300,7 +301,7 @@ export async function requestPasswordReset(values: IRequestPasswordReset) {
     return {
       success: true,
       message:
-        'If an account exists for that email, a reset link has been sent.',
+        await actionMessage('action_ResetLinkGeneric'),
     }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -341,12 +342,12 @@ export async function resetPassword(values: IResetPassword) {
     if (!user)
       return {
         success: false,
-        message: 'This reset link is invalid or has expired.',
+        message: await actionMessage('action_ResetLinkInvalid'),
       }
 
     return {
       success: true,
-      message: 'Password reset successfully. You can now sign in.',
+      message: await actionMessage('action_PasswordResetSuccess'),
     }
   } catch (error) {
     return { success: false, message: formatError(error) }
@@ -365,7 +366,7 @@ export async function deleteUser(id:string) {
     if (id === session.user.id)
       return {
         success: false,
-        message: 'You cannot delete your own account.',
+        message: await actionMessage('action_SelfDelete'),
       }
 
     const target = await User.findById(id).select('role name email')
@@ -376,7 +377,7 @@ export async function deleteUser(id:string) {
       if (adminCount <= 1)
         return {
           success: false,
-          message: 'You cannot delete the last admin account.',
+          message: await actionMessage('action_LastAdminDelete'),
         }
     }
 
@@ -395,7 +396,7 @@ export async function deleteUser(id:string) {
 
     return {
       success: true,
-      message: 'User deleted successfully',
+      message: await actionMessage('action_UserDeleted'),
     }
   }catch (error) {
     return {
@@ -451,7 +452,7 @@ export async function updateUser(rawUser: IUserUpdate) {
     if (!validatedData.success) {
     return {
       success: false,
-      message: "Invalid input provided.",
+      message: await actionMessage('action_InvalidInput'),
       // Provide detailed errors for the form to display
       errors: validatedData.error.flatten().fieldErrors,
     };
@@ -465,7 +466,7 @@ export async function updateUser(rawUser: IUserUpdate) {
     await connectToDatabase()
     const adminCount = await User.countDocuments({ role: 'admin' });
     if (adminCount <= 1) {
-      return { success: false, message: "You cannot demote the last admin account." };
+      return { success: false, message: await actionMessage('action_LastAdminDemote') };
     }
   }
   try {
@@ -482,7 +483,7 @@ export async function updateUser(rawUser: IUserUpdate) {
     if (emailTaken)
       return {
         success: false,
-        message: 'This email is already in use by another account.',
+        message: await actionMessage('action_EmailInUse'),
       }
 
     const previousUser = await User.findById(user._id)
@@ -553,7 +554,7 @@ export async function updateUser(rawUser: IUserUpdate) {
 
     return {
       success: true,
-      message: 'User updated successfully',
+      message: await actionMessage('action_UserUpdated'),
       data: JSON.parse(JSON.stringify(updatedUser)),
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -562,7 +563,7 @@ export async function updateUser(rawUser: IUserUpdate) {
       throw error;
     }
     if (error.code === 11000 && error.keyPattern?.email) {
-      return { success: false, message: 'This email is already in use by another account.' };
+      return { success: false, message: await actionMessage('action_EmailInUse') };
     }
     return { success: false, message: formatError(error) }
   }
@@ -591,12 +592,12 @@ export async function updateUserEmail(values: IUserEmail) {
 
   const userId = session.user.id
   if (!userId) {
-    return { success: false, message: 'Authentication required' }
+    return { success: false, message: await actionMessage('action_AuthRequired') }
   }
 
   const validatedFields = UserEmailSchema.safeParse(values)
   if (!validatedFields.success) {
-    return { success: false, message: 'Invalid data provided.' }
+    return { success: false, message: await actionMessage('action_InvalidData') }
   }
   const { email, currentPassword } = validatedFields.data
 
@@ -614,7 +615,7 @@ export async function updateUserEmail(values: IUserEmail) {
     if (!currentUser) throw new Error('User not found')  
 
     if (normalizeEmail(currentUser.email) === normalizedEmail) {
-      return { success: false, message: 'New email is the same as current email' };
+      return { success: false, message: await actionMessage('action_NewEmailSame') };
     }
 
     // A stolen session must not be able to move the account to another
@@ -623,7 +624,7 @@ export async function updateUserEmail(values: IUserEmail) {
       return {
         success: false,
         message:
-          'This account does not use a password. Please contact support to change its email.',
+          await actionMessage('action_NoPasswordEmailChange'),
       }
     }
     const passwordMatches = await bcrypt.compare(
@@ -631,7 +632,7 @@ export async function updateUserEmail(values: IUserEmail) {
       currentUser.password
     )
     if (!passwordMatches) {
-      return { success: false, message: 'Current password is incorrect' }
+      return { success: false, message: await actionMessage('Current password is incorrect') }
     }
 
     // Run the per-address limiter before any existence check so the taken and
@@ -645,7 +646,7 @@ export async function updateUserEmail(values: IUserEmail) {
     if (existingUser && existingUser._id.toString() !== userId) {
       return {
         success: true,
-        message: 'If this email can be used, a verification code has been sent.',
+        message: await actionMessage('action_EmailVerificationCodeSent'),
       };
     }
 
@@ -664,7 +665,7 @@ export async function updateUserEmail(values: IUserEmail) {
     )
 
     if (!pending.matchedCount)
-      return { success: false, message: 'Account changed. Please try again.' }
+      return { success: false, message: await actionMessage('action_AccountChanged') }
 
     const verificationProps = {
       name: currentUser.name || 'User',
@@ -679,14 +680,14 @@ export async function updateUserEmail(values: IUserEmail) {
 
     return {
       success: true,
-      message: 'If this email can be used, a verification code has been sent.',
+      message: await actionMessage('action_EmailVerificationCodeSent'),
     }
 
   } catch (error) {
     logger.error('Error updating user email')
     return {
       success: false,
-      message: 'An unexpected error occurred. Please try again',
+      message: await actionMessage('action_UnexpectedError'),
       data: { error: formatError(error) },  
     }
   }
@@ -703,11 +704,11 @@ export async function verifyEmailOtp(otp: string) {
 
     const userId = session.user.id
     if (!userId) {
-      return { success: false, message: 'Authentication required' }
+      return { success: false, message: await actionMessage('action_AuthRequired') }
     }
   
 if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
-    return { success: false, message: 'Invalid OTP format' };
+    return { success: false, message: await actionMessage('action_InvalidOtpFormat') };
   }
 
   try {
@@ -728,12 +729,12 @@ if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
       .lean();
 
     if (!user) {
-      return { success: false, message: 'User not found' };
+      return { success: false, message: await actionMessage('action_UserNotFound') };
     }
 
     // Verified accounts with no pending email change have nothing to do.
     if (user.emailVerified && !user.pendingEmail) {
-      return { success: false, message: 'Email is already verified' };
+      return { success: false, message: await actionMessage('action_EmailAlreadyVerified') };
     }
 
     // Per-account lockout: the IP limiter alone can be bypassed with rotating
@@ -744,7 +745,7 @@ if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
     ) {
       return {
         success: false,
-        message: 'Too many invalid attempts. Please try again later.',
+        message: await actionMessage('action_TooManyAttempts'),
       };
     }
 
@@ -811,7 +812,7 @@ if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
 
       if (!swapped) {
         await recordFailedAttempt();
-        return { success: false, message: 'Token is invalid or has expired' };
+        return { success: false, message: await actionMessage('action_TokenInvalid') };
       }
 
       await revalidateAllLocales('/');
@@ -821,7 +822,7 @@ if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
 
       return {
         success: true,
-        message: 'Email updated and verified successfully!',
+        message: await actionMessage('action_EmailUpdatedVerified'),
       };
     }
 
@@ -845,7 +846,7 @@ if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
 
       if (!verified) {
         await recordFailedAttempt();
-        return { success: false, message: 'Token is invalid or has expired' };
+        return { success: false, message: await actionMessage('action_TokenInvalid') };
       }
 
       await revalidateAllLocales('/');
@@ -855,11 +856,11 @@ if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
 
       await resetIPAttempt();
 
-      return { success: true, message: 'Email verified successfully! You can now log in' };
+      return { success: true, message: await actionMessage('action_EmailVerifiedLogin') };
     }
 
     await recordFailedAttempt();
-    return { success: false, message: 'Token is invalid or has expired' };
+    return { success: false, message: await actionMessage('action_TokenInvalid') };
   } catch (error) {
     return { success: false, message: formatError(error) };
   }
@@ -875,7 +876,7 @@ export async function sendVerifyEmailAgain() {
 
   const { id: userId, name: userName } = session.user;
   if (!userId) {
-    return { success: false, message:'User Data is Missing' };
+    return { success: false, message:await actionMessage('action_UserDataMissing') };
   } 
 
    try {
@@ -890,7 +891,7 @@ export async function sendVerifyEmailAgain() {
       )
       .lean()
     if (!DBUser) {
-      return { success: false, message: 'User not found' };
+      return { success: false, message: await actionMessage('action_UserNotFound') };
     }
 
     const pendingEmail = hasPendingEmailChange(DBUser) ? DBUser.pendingEmail : null
@@ -899,13 +900,13 @@ export async function sendVerifyEmailAgain() {
     if (!pendingEmail && DBUser.emailVerified) {
       return {
         success: true,
-        message: 'If your email needs verification, a new code has been sent.',
+        message: await actionMessage('action_EmailNeedsVerification'),
       }
     }
 
     const targetEmail = pendingEmail || DBUser.email
     if (!targetEmail) {
-      return { success: false, message: 'User Data is Missing' };
+      return { success: false, message: await actionMessage('action_UserDataMissing') };
     }
 
     // Check the per-email limiter BEFORE sending.
@@ -929,7 +930,7 @@ export async function sendVerifyEmailAgain() {
       }
     )
     if (!saved.matchedCount)
-      return { success: false, message: 'Account changed. Please try again.' }
+      return { success: false, message: await actionMessage('action_AccountChanged') }
 
     await sendVerificationEmail({
       name: DBUser.name || userName || 'User',
@@ -942,7 +943,7 @@ export async function sendVerifyEmailAgain() {
   
     return {
       success: true,
-      message: 'If your email needs verification, a new code has been sent.',
+      message: await actionMessage('action_EmailNeedsVerification'),
     };
 
   } catch (error) {

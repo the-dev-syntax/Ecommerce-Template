@@ -60,7 +60,7 @@ export default async function WebPageAdminPage() {
                 <TableCell>{formatId(webPage._id)}</TableCell>
                 <TableCell>{webPage.title}</TableCell>
                 <TableCell>{webPage.slug}</TableCell>
-                <TableCell>{webPage.isPublished ? 'Yes' : 'No'}</TableCell>
+                <TableCell>{webPage.isPublished ? t('Yes') : t('No')}</TableCell>
                 <TableCell className='flex gap-1'>
                   <Button asChild variant='outline' size='sm'>
                     <Link href={`/admin/web-pages/${webPage._id}`}>{t('Edit')}</Link>
