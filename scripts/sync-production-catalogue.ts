@@ -10,6 +10,7 @@ import { normalizeProductVariants } from '../lib/product-variants'
 import { syncCatalogue } from '../lib/inventory/sync-catalogue'
 import { ProductInputSchema } from '../lib/validator'
 import Product from '../lib/db/models/product.model'
+import { isDryRun } from '../lib/script-dry-run'
 
 loadEnvConfig(cwd())
 
@@ -32,8 +33,7 @@ async function main() {
   if (!uri) throw new Error('MONGODB_URI is missing')
   assertMongoDatabaseName(uri)
 
-  const dryRun =
-    process.argv.includes('--dry-run') || process.env.DRY_RUN === '1'
+  const dryRun = isDryRun()
   const unpublish = process.argv.includes('--unpublish-missing')
   const products = productionData.products.map((product) =>
     ProductInputSchema.parse(

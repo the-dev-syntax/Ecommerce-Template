@@ -3,11 +3,12 @@ import type { MetadataRoute } from 'next'
 import { businessStartingInfo as info } from '@/lib/business-starting-info'
 
 export default function manifest(): MetadataRoute.Manifest {
-  const name = info.identity.publicNameEn
+  const name = process.env.NEXT_PUBLIC_APP_NAME || info.identity.publicNameEn
   return {
     name,
     short_name: name,
-    description: process.env.NEXT_PUBLIC_APP_DESCRIPTION || info.copy.seoDescription,
+    description:
+      process.env.NEXT_PUBLIC_APP_DESCRIPTION || info.copy.seoDescription,
     start_url: '/',
     display: 'standalone',
     background_color: '#faf9f5',

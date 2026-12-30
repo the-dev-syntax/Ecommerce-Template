@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 import Invoice from '../lib/db/models/invoice.model'
 import Order from '../lib/db/models/order.model'
 import Product from '../lib/db/models/product.model'
+import { isDryRun } from '../lib/script-dry-run'
 
 /**
  * Backfill the item-level return/refund fields and rebuild invoice indexes.
@@ -19,8 +20,7 @@ async function main() {
   if (!uri) throw new Error('MONGODB_URI is missing')
 
   await mongoose.connect(uri)
-  const dryRun =
-    process.argv.includes('--dry-run') || process.env.DRY_RUN === '1'
+  const dryRun = isDryRun()
 
   const productFilter = { returnPolicy: { $exists: false } }
   const productsToUpdate = await Product.countDocuments(productFilter)

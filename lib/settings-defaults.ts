@@ -1,4 +1,3 @@
-import { LEGAL_NAME, LEGAL_NAME_AR } from './store-identity'
 import type { ISettingInput } from '@/types'
 
 import { defaultSetting } from '@/lib/default-settings'
@@ -100,11 +99,7 @@ export function withSettingDefaults(
     },
     common: { ...defaults.common, ...setting?.common },
     site: { ...defaults.site, ...setting?.site },
-    seller: {
-      ...defaults.seller, ...setting?.seller,
-      ...(setting?.seller?.legalNameEn === 'Naqaa Elseha Pharmacy' && { legalNameEn: LEGAL_NAME }),
-      ...(setting?.seller?.legalNameAr === 'صيدلية نقاء الصحة' && { legalNameAr: LEGAL_NAME_AR }),
-    },
+    seller: { ...defaults.seller, ...setting?.seller },
     invoice: { ...defaults.invoice, ...setting?.invoice },
   } as ISettingInput
 }

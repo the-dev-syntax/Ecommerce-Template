@@ -61,6 +61,7 @@ These are present and covered by automated tests or code review. They still need
 
 - [x] **PR-04 — Fill `lib/real-production-data.ts`.** Done: real business data + Naqaa/HDH catalogue + legal pages; business answers live in `lib/business-starting-info.ts`; `npm run check:production-data` passes.
   - For existing databases, preview with `npm run sync:production-catalogue -- --dry-run`. Run `npm run sync:production-catalogue` to insert new products and update matching products by slug. Existing product and variant stock, sales and reviews are preserved. Use inventory adjustments for stock corrections. Resolve variant identity changes separately. Add `--unpublish-missing` after `--` only when the source is complete. The sync requires MongoDB transactions.
+  - Existing databases also need the one-time HDH Store brand/settings/legal-page migration: preview with `npm run migrate:brand -- --dry-run`, then run `npm run migrate:brand`. It updates legacy site/SEO/email/seller copy, legacy brand colours and seeded legal page wording/content; it is idempotent and preserves custom pages without legacy brand strings.
   - Store identity: name, slogan, description, keywords, URL, logo, email, phone, address, copyright, author.
   - Brand: dark logo, favicon, email logo, primary/accent colours, font.
   - Seller/legal: legal name (EN/AR), 15-digit VAT number, CR number, national address, street, building number, district, city, postal code, seller email/phone.

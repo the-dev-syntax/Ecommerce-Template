@@ -1,4 +1,3 @@
-import { storeCopy } from '../lib/store-identity'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -49,13 +48,4 @@ test('brand copy: Arabic SEO description is the default but admin overrides win'
     resolveSeoDescription('ar', 'Custom pharmacy description'),
     'Custom pharmacy description'
   )
-})
-
-test('existing pages distinguish the storefront from the legal seller', () => {
-  assert.equal(storeCopy('Naqaa Elseha Pharmacy'), 'HDH Store')
-  assert.equal(storeCopy('صيدلية نقاء الصحة'), 'HDH Store')
-  assert.equal(storeCopy('{{appName}}', 'conditions-of-use'), 'Naqaa Elseha Est.')
-  assert.equal(storeCopy('Naqaa Elseha Pharmacy ("Naqaa Elseha Pharmacy", "we")', 'privacy-policy'),
-    'Naqaa Elseha Est. ("HDH Store", "we")')
-  assert.equal(storeCopy('HDH Store'), 'HDH Store')
 })

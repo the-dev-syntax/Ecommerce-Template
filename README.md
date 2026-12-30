@@ -143,6 +143,29 @@ Operational references:
   `resolveSeoDescription` (admin-customised descriptions still win), the
   production About Us page includes both intro paragraphs, and the copy kit is
   documented in `README-production.md`.
+- **Branding, palette and copy migration**: the storefront light/dark palette
+  (`--primary`, `--primary-foreground`, `--ring`) and accent/font now derive
+  from the admin `setting.brand` fields (`lib/colors.ts`,
+  `hooks/use-color-store.ts`, `app/[locale]/layout.tsx`); the hardcoded
+  Cloud Blue/Rose Quartz/Twilight palette presets and color picker were
+  removed so admin brand changes are authoritative. Header wordmark suffix,
+  Apple Pay label and manifest name use `lib/store-identity.ts`; homepage hero
+  copy lives in `messages/*.json`. Admin charts use `resolvedTheme` so
+  system-dark mode matches the active palette. `getSetting()` no longer
+  rewrites admin-managed copy at read time; instead run the idempotent
+  `npm run migrate:brand -- --dry-run` then `npm run migrate:brand` to migrate
+  existing database settings (site copy, SEO, email sender/templates, seller
+  legal names, legacy brand colors) and seeded legal pages (including the new
+  shipping legal-name line and legal/storefront wording) before relying on the
+  new branding. Fresh seeds already contain the migrated content. Database
+  scripts detect preview mode through `lib/script-dry-run.ts` (`--dry-run`,
+  `--dry`, `DRY_RUN=1`, and npm 11's `npm_config_dry_run` when npm consumes
+  `--dry-run`), so previews are read-only.
+- **Self-hosted fonts**: Cairo, Geist and Geist Mono woff2 subsets live under
+  `public/fonts/` with `@font-face` rules in `app/globals.css`; the locale
+  layout no longer imports `next/font/google`, so dev/build do not depend on
+  `fonts.gstatic.com` (which broke Turbopack dev with an internal font module
+  error). The admin `brand.fontFamily` setting still drives the font stack.
 - **Hobby-plan test deployments**: `vercel.json` is temporarily removed
   because Vercel Hobby rejects the production sub-daily cron schedules at
   deploy time. Restore a `vercel.json` `crons` array with the three schedules

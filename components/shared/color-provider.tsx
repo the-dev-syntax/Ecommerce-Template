@@ -15,7 +15,7 @@ export function ColorProvider({
 
 function Palette() {
   const { resolvedTheme } = useTheme()
-  const { updateCssVariables } = useColorStore(resolvedTheme)
+  const { updateCssVariables } = useColorStore(resolvedTheme ?? 'light')
   React.useEffect(updateCssVariables, [updateCssVariables])
   return null
 }

@@ -7,8 +7,8 @@ import { PieChart, Pie, ResponsiveContainer, Cell } from 'recharts'
 
  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function SalesCategoryPieChart({ data }: { data: any[] }) {
-  const { theme } = useTheme()
-  const { cssColors } = useColorStore(theme)
+  const { resolvedTheme } = useTheme()
+  const { cssColors } = useColorStore(resolvedTheme ?? 'light')
 
   const RADIAN = Math.PI / 180
 

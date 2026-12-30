@@ -8,13 +8,14 @@ import type { IOrder } from '@/lib/db/models/order.model'
 import useCartStore from '@/hooks/use-cart-store'
 import { useToast } from '@/hooks/use-toast'
 import { updateOrderToPaidByMoyasar } from '@/lib/actions/order.actions'
+import { STORE_NAME } from '@/lib/store-identity'
 
 const MOYASAR_SCRIPT_ID = 'moyasar-js'
 const MOYASAR_CSS_ID = 'moyasar-css'
 const MOYASAR_SCRIPT_URL = 'https://cdn.moyasar.com/moyasar.js'
 const MOYASAR_CSS_URL = 'https://cdn.moyasar.com/moyasar.css'
 const FORM_ELEMENT_ID = 'moyasar-payment-form'
-const APPLE_PAY_LABEL = 'HDH Store'
+const APPLE_PAY_LABEL = STORE_NAME
 
 let scriptPromise: Promise<void> | null = null
 

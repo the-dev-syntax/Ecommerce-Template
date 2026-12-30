@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 
 import Order from '../lib/db/models/order.model'
 import { round2 } from '../lib/utils'
+import { isDryRun } from '../lib/script-dry-run'
 
 /**
  * Backfill tax snapshots on orders created before VAT-inclusive pricing.
@@ -28,8 +29,7 @@ async function main() {
   const uri = process.env.MONGODB_URI
   if (!uri) throw new Error('MONGODB_URI is missing')
 
-  const dryRun =
-    process.argv.includes('--dry-run') || process.env.DRY_RUN === '1'
+  const dryRun = isDryRun()
   await mongoose.connect(uri)
 
   const collection = Order.collection

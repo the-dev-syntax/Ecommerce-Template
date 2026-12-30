@@ -64,6 +64,79 @@ export function hexForeground(hex: string): string {
   return luminance > 0.6 ? '20 14.3% 4.1%' : '0 0% 100%'
 }
 
+export type BrandPalette = {
+  light: {
+    '--primary': string
+    '--primary-foreground': string
+    '--ring': string
+    '--brand-accent': string
+  }
+  dark: {
+    '--primary': string
+    '--primary-foreground': string
+    '--ring': string
+    '--brand-accent': string
+  }
+}
+
+function parseHsl(hsl: string) {
+  const match = hsl.match(
+    /^(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%$/
+  )
+  if (!match) return null
+  return { h: match[1], s: Number(match[2]), l: Number(match[3]) }
+}
+
+function hsl(h: string, s: number, l: number) {
+  return `${h} ${Math.round(s)}% ${Math.round(l)}%`
+}
+
+/**
+ * Derive the storefront light/dark palette from the admin brand colours.
+ * The admin settings are the source of truth; no hardcoded palette presets.
+ */
+export function getBrandPalette(
+  primaryColor = '#205d83',
+  accentColor = '#cb90a0'
+): BrandPalette {
+  const primary = hexToHsl(primaryColor) ?? '203 61% 32%'
+  const accent = hexToHsl(accentColor) ?? '340 35% 39%'
+  const primaryParts = parseHsl(primary)
+  const accentParts = parseHsl(accent)
+  const darkPrimary = primaryParts
+    ? hsl(
+        primaryParts.h,
+        primaryParts.s * 0.92,
+        primaryParts.l < 60 ? Math.min(86, primaryParts.l + 46) : primaryParts.l
+      )
+    : primary
+  const darkAccent = accentParts
+    ? hsl(
+        accentParts.h,
+        accentParts.s,
+        accentParts.l < 60 ? Math.min(82, accentParts.l + 32) : accentParts.l
+      )
+    : accent
+  const darkPrimaryParts = parseHsl(darkPrimary)
+  const darkForeground =
+    darkPrimaryParts && darkPrimaryParts.l > 60 ? '216 40% 12%' : '0 0% 100%'
+
+  return {
+    light: {
+      '--primary': primary,
+      '--primary-foreground': hexForeground(primaryColor),
+      '--ring': primary,
+      '--brand-accent': accent,
+    },
+    dark: {
+      '--primary': darkPrimary,
+      '--primary-foreground': darkForeground,
+      '--ring': darkPrimary,
+      '--brand-accent': darkAccent,
+    },
+  }
+}
+
 export function fontStack(fontFamily?: string) {
   switch (fontFamily) {
     case 'cairo':

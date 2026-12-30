@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 
 import Product from '../lib/db/models/product.model'
 import { generateId, round2 } from '../lib/utils'
+import { isDryRun } from '../lib/script-dry-run'
 
 /**
  * Migrate existing products to a default variant without losing price or stock.
@@ -14,8 +15,7 @@ async function main() {
   if (!uri) throw new Error('MONGODB_URI is missing')
 
   await mongoose.connect(uri)
-  const dryRun =
-    process.argv.includes('--dry-run') || process.env.DRY_RUN === '1'
+  const dryRun = isDryRun()
 
   const products = await Product.find({
     $or: [

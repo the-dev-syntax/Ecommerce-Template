@@ -1,5 +1,4 @@
 'use server'
-import { STORE_NAME, storeCopy } from '../store-identity'
 import { ISettingInput } from '@/types'
 import Setting from '../db/models/setting.model'
 import Invoice from '../db/models/invoice.model'
@@ -45,25 +44,7 @@ export const getSetting = async (): Promise<ISettingInput> => {
     )
     globalForSettings.cachedAt = Date.now()
   }
-  const current = globalForSettings.cachedSettings as ISettingInput
-  const { site, seo } = current
-  return {
-    ...current,
-    site: {
-      ...site,
-      name: STORE_NAME,
-      description: storeCopy(site.description),
-      copyright: storeCopy(site.copyright),
-      author: storeCopy(site.author),
-      slogan: storeCopy(site.slogan),
-      keywords: storeCopy(site.keywords),
-    },
-    seo: {
-      ...seo,
-      titleTemplate: storeCopy(seo.titleTemplate),
-      defaultDescription: storeCopy(seo.defaultDescription),
-    },
-  }
+  return globalForSettings.cachedSettings as ISettingInput
 }
 
 // UPDATE SETTINGS - ADMIN

@@ -2,7 +2,7 @@ import Image from 'next/image'
 import { isCatalogWebp } from '@/lib/catalog-image'
 import ritual from '@/public/images/hdh-ritual.webp'
 import { ArrowRight } from 'lucide-react'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/routing'
 import { getHomeCatalog } from '@/lib/home-catalog'
 import { getProductsByTag } from '@/lib/actions/product.actions'
@@ -18,24 +18,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return buildPageMetadata({ locale, path: '/', title: t('Home Page') })
 }
 
-const copy = {
-  en: ['Beauty & wellness', 'Everyday care,', 'beautifully chosen.', 'Shop collection', 'Shop by category', 'New arrivals', 'Best sellers'],
-  ar: ['الجمال والعافية', 'عناية يومية،', 'مختارة بذوق.', 'تسوّق المجموعة', 'تسوّق حسب الفئة', 'وصل حديثًا', 'الأكثر مبيعًا'],
-  fr: ['Beauté et bien-être', 'Les essentiels', 'du quotidien.', 'Voir la collection', 'Nos catégories', 'Nouveautés', 'Meilleures ventes'],
-}
-
 export default async function Page() {
-  const [locale, t, { slides, categories }, arrivals, featured, best, deals] = await Promise.all([
-    getLocale(), getTranslations(),
+  const [t, { slides, categories }, arrivals, featured, best, deals] = await Promise.all([
+    getTranslations(),
     getSetting().then(({ carousels }) => getHomeCatalog(carousels)),
     ...(['new-arrival', 'featured', 'best-seller', 'todays-deal'] as const)
       .map(tag => getProductsByTag({ tag, limit: 4 })),
   ])
-  const [label, heading, emphasis, shop, categoryTitle, latest, popular] =
-    copy[locale === 'ar' ? 'ar' : locale.startsWith('fr') ? 'fr' : 'en']
   const sections = [
-    { title: latest, tag: 'new-arrival', products: arrivals },
-    { title: popular, tag: 'best-seller', products: best },
+    { title: t('New Arrivals'), tag: 'new-arrival', products: arrivals },
+    { title: t('Best Sellers'), tag: 'best-seller', products: best },
     { title: t('Featured Products'), tag: 'featured', products: featured },
     { title: t('todaysDeals'), tag: 'todays-deal', products: deals },
   ]
@@ -44,19 +36,19 @@ export default async function Page() {
     <>
       <section className="store-hero">
         <div className="store-intro">
-          <p>{label}</p>
-          <h1>{heading}<br /><em>{emphasis}</em></h1>
-          <Link href="/search">{shop}<ArrowRight size={18} className="rtl:rotate-180" /></Link>
+          <p>{t('Hero Eyebrow')}</p>
+          <h1>{t('Hero Heading')}<br /><em>{t('Hero Emphasis')}</em></h1>
+          <Link href="/search">{t('Hero CTA')}<ArrowRight size={18} className="rtl:rotate-180" /></Link>
         </div>
         <div className="store-art">
-          <Image src={ritual} alt={locale === 'ar' ? 'غسول ومرطب HDH' : locale.startsWith('fr') ? 'Nettoyant et crème hydratante HDH' : 'HDH cleanser and moisturizing cream'} placeholder="blur" priority unoptimized />
+          <Image src={ritual} alt={t('Hero Image Alt')} placeholder="blur" priority unoptimized />
         </div>
       </section>
       <div className="store-collections">
         {categories.length > 0 && (
           <section>
             <div className="store-section-head">
-              <h2>{categoryTitle}</h2>
+              <h2>{t('Shop By Category')}</h2>
               <Link href="/search">{t('View All')} <ArrowRight size={16} className="rtl:rotate-180" /></Link>
             </div>
             <div className="store-grid">

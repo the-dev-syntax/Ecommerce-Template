@@ -1,4 +1,3 @@
-import { Cairo, Geist, Geist_Mono } from 'next/font/google'
 import '../globals.css'
 import ClientProviders from '@/components/shared/client-providers'
 import { getDirection } from '@/i18n-config'
@@ -10,7 +9,12 @@ import { getSetting } from '@/lib/actions/setting.actions'
 import { cookies } from 'next/headers'
 import { Metadata } from 'next/types'
 import CookieConsentBanner from '@/components/shared/cookie-consent-banner'
-import { fontStack, hexForeground, hexToHsl } from '@/lib/colors'
+import {
+  fontStack,
+  getBrandPalette,
+  hexForeground,
+  hexToHsl,
+} from '@/lib/colors'
 import { getSiteUrl } from '@/lib/env'
 import { absoluteSiteUrl, resolveOgImage } from '@/lib/seo-url'
 import { resolveCurrency } from '@/lib/currency'
@@ -23,21 +27,6 @@ import {
 
 // Force dynamic rendering - required because layout uses database calls and cookies
 export const dynamic = 'force-dynamic'
-
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-})
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-})
-
-const cairo = Cairo({
-  variable: '--font-cairo',
-  subsets: ['arabic', 'latin'],
-})
 
 export async function generateMetadata(props: {
   params:  Promise<{ locale: string }>
@@ -144,8 +133,11 @@ export default async function AppLayout({
     notFound()
   }
   const messages = await getMessages()
-  const primaryHsl = hexToHsl(setting.brand.primaryColor) ?? '47.9 95.8% 53.1%'
-  const accentHsl = hexToHsl(setting.brand.accentColor) ?? '199 89% 48%'
+  const palette = getBrandPalette(
+    setting.brand.primaryColor,
+    setting.brand.accentColor
+  )
+  const primaryHsl = hexToHsl(setting.brand.primaryColor) ?? '203 61% 32%'
 
   const siteUrl = getSiteUrl(setting.site.url)
   const logoUrl = absoluteSiteUrl(
@@ -196,17 +188,18 @@ export default async function AppLayout({
       suppressHydrationWarning
       style={
         {
-          '--primary': '203 61% 32%',
-          '--primary-foreground': '204 60% 99%',
+          '--primary': palette.light['--primary'],
+          '--primary-foreground': palette.light['--primary-foreground'],
+          '--ring': palette.light['--ring'],
           '--brand': primaryHsl,
           '--brand-foreground': hexForeground(setting.brand.primaryColor),
-          '--brand-accent': accentHsl,
+          '--brand-accent': palette.light['--brand-accent'],
         } as React.CSSProperties
       }
     >
       <body
-        className={`min-h-screen ${geistSans.variable} ${geistMono.variable} ${cairo.variable} antialiased`}
-        style={{ fontFamily: fontStack(locale === 'ar' ? 'cairo' : 'geist') }}
+        className='min-h-screen antialiased'
+        style={{ fontFamily: fontStack(setting.brand.fontFamily) }}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ClientProviders

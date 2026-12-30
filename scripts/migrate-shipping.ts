@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 
 import ShippingRate from '../lib/db/models/shipping-rate.model'
+import { isDryRun } from '../lib/script-dry-run'
 
 type RateTier = {
   serviceName: string
@@ -105,8 +106,7 @@ async function main() {
   if (!uri) throw new Error('MONGODB_URI is missing')
 
   await mongoose.connect(uri)
-  const dryRun =
-    process.argv.includes('--dry-run') || process.env.DRY_RUN === '1'
+  const dryRun = isDryRun()
   const existing = await ShippingRate.countDocuments()
   if (existing > 0 && !process.argv.includes('--force')) {
     console.log(

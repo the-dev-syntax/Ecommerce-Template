@@ -53,8 +53,8 @@ const CustomXAxisTick: React.FC<any> = ({ x, y, payload }) => {
 }
  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function SalesAreaChart({ data }: { data: any[] }) {
-  const { theme } = useTheme()
-  const { cssColors } = useColorStore(theme)
+  const { resolvedTheme } = useTheme()
+  const { cssColors } = useColorStore(resolvedTheme ?? 'light')
 
   return (
     <ResponsiveContainer width='100%' height={400}>
@@ -66,7 +66,7 @@ export default function SalesAreaChart({ data }: { data: any[] }) {
         <Area
           type='monotone'
           dataKey='totalSales'
-          stroke='hsl(var(--primary))'
+          stroke={`hsl(${cssColors['--primary']})`}
           strokeWidth={2}
           fill={`hsl(${cssColors['--primary']})`}
           fillOpacity={0.8}

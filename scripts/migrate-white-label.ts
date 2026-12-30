@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 
 import Setting from '../lib/db/models/setting.model'
 import { withSettingDefaults } from '../lib/settings-defaults'
+import { isDryRun } from '../lib/script-dry-run'
 
 /**
  * Backfill the Phase 1A white-label settings on an existing database.
@@ -14,8 +15,7 @@ async function main() {
   if (!uri) throw new Error('MONGODB_URI is missing')
 
   await mongoose.connect(uri)
-  const dryRun =
-    process.argv.includes('--dry-run') || process.env.DRY_RUN === '1'
+  const dryRun = isDryRun()
 
   const setting = await Setting.findOne()
   if (!setting) {

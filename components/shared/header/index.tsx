@@ -8,6 +8,7 @@ import { auth } from '@/auth'
 import HeaderMenuLinks from './menu-links'
 import { Suspense } from 'react'
 import BrandLogo from '@/components/shared/brand-logo'
+import { STORE_WORDMARK_SUFFIX } from '@/lib/store-identity'
 
 export default async function Header() {
   const session = await auth()
@@ -36,7 +37,7 @@ export default async function Header() {
               className='store-wordmark' aria-label={site.name} dir='ltr'
             >
               <BrandLogo aria-hidden='true' />
-              <span>Store</span>
+              <span>{STORE_WORDMARK_SUFFIX}</span>
             </Link>
           </div>
           <div className='hidden lg:block flex-1 max-w-md'>

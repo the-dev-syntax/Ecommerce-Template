@@ -12,6 +12,7 @@
     "migrate:tax": "npx tsx --env-file=.env.local ./scripts/migrate-tax-snapshots.ts",
     "migrate:returns": "npx tsx --env-file=.env.local ./scripts/migrate-returns.ts",
     "migrate:whitelabel": "npx tsx --env-file=.env.local ./scripts/migrate-white-label.ts",
+    "migrate:brand": "npx tsx --env-file=.env.local ./scripts/migrate-brand.ts",
     "migrate:variants": "npx tsx --env-file=.env.local ./scripts/migrate-variants.ts",
     "migrate:shipping": "npx tsx --env-file=.env.local ./scripts/migrate-shipping.ts",
     "migrate:email-index": "npx tsx ./scripts/migrate-email-index.ts",
