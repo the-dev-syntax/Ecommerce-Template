@@ -14,6 +14,15 @@ test('email templates never build links from the stored site.url', () => {
   assert.deepEqual(offenders, [])
 })
 
+test('registration help opens the contact form on the current storefront', () => {
+  const template = readFileSync(
+    join(process.cwd(), 'emails', 'verification-email.tsx'),
+    'utf8'
+  )
+  assert.ok(template.includes('href={`${siteUrl}/page/contact-us`}'))
+  assert.ok(!template.includes('${siteUrl}/support'))
+})
+
 test('password-reset links use the canonical site URL resolver', () => {
   const source = readFileSync(
     join(process.cwd(), 'lib', 'actions', 'user.actions.ts'),

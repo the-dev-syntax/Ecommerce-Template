@@ -138,7 +138,7 @@ export default async function VerificationEmail(
             <br />
             &copy; {new Date().getFullYear()} {site.name}. All rights reserved.
             <br />
-            Need help? <Link href={`${siteUrl}/support`} style={emailStyles.supportLink}>
+            Need help? <Link href={`${siteUrl}/page/contact-us`} style={emailStyles.supportLink}>
               Contact our support team
             </Link>
           </Text>
@@ -258,7 +258,7 @@ import {
             <br />
             &copy; {new Date().getFullYear()} {site.name}. All rights reserved.
             <br />
-            <Link href={`${siteUrl}/support`} style={{ color: '#666666' }}>
+            <Link href={`${siteUrl}/page/contact-us`} style={{ color: '#666666' }}>
               Contact Support
             </Link>
           </Text>
@@ -308,7 +308,7 @@ import {
             <br />
             &copy; {new Date().getFullYear()} {site.name}. All rights reserved.
             <br />
-            <Link href={`${siteUrl}/support`} style={{ color: '#666666' }}>
+            <Link href={`${siteUrl}/page/contact-us`} style={{ color: '#666666' }}>
               Contact Support
             </Link>
           </Text>
@@ -353,7 +353,7 @@ import {
             <br />
             &copy; {new Date().getFullYear()} {site.name}. All rights reserved.
             <br />
-            <Link href={`${siteUrl}/support`} style={{ color: '#666666' }}>
+            <Link href={`${siteUrl}/page/contact-us`} style={{ color: '#666666' }}>
               Contact Support
             </Link>
           </Text>
