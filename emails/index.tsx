@@ -13,14 +13,22 @@ import OrderUpdateEmail from './order-update-email'
 import ContactMessageEmail from './contact-message-email'
 import { VerificationPropsType } from '@/types'
 import { withEmailRetry } from '@/lib/email-retry'
- 
+import {
+  assertBetaEmailRecipient,
+  assertBetaSenderSettings,
+  validateBetaResendKey,
+} from '@/lib/beta-guard'
+import { isBetaDeployment } from '@/lib/deployment-profile'
 
-
-const resend = new Resend(process.env.RESEND_API_KEY as string)
+const isBeta = isBetaDeployment()
+const resend = isBeta
+  ? new Resend(validateBetaResendKey(process.env))
+  : new Resend(process.env.RESEND_API_KEY as string)
 
 type EmailPayload = Parameters<typeof resend.emails.send>[0]
 
 async function sendEmail(payload: EmailPayload) {
+  if (isBeta) assertBetaEmailRecipient(payload.to)
   try {
     const { result, attempts } = await withEmailRetry(
       () => resend.emails.send(payload),
@@ -45,8 +53,10 @@ async function sendEmail(payload: EmailPayload) {
 async function getSender() {
   const { email, emailTemplates, site, brand } = await getSetting()
   const siteUrl = getSiteUrl()
+  const senderEmail = email.senderEmail || SENDER_EMAIL
+  if (isBeta) assertBetaSenderSettings(senderEmail, email.replyTo)
   return {
-    from: `${email.senderName || SENDER_NAME} <${email.senderEmail || SENDER_EMAIL}>`,
+    from: `${email.senderName || SENDER_NAME} <${senderEmail}>`,
     replyTo: email.replyTo || undefined,
     templates: emailTemplates,
     siteName: site.name,

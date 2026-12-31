@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 import withNextIntl from 'next-intl/plugin'
+import { assertValidBetaConfig } from './lib/beta-guard'
+import { isBetaDeployment } from './lib/deployment-profile'
+
+const isBeta = isBetaDeployment(process.env)
+if (isBeta) assertValidBetaConfig(process.env)
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -20,6 +25,13 @@ if (process.env.NODE_ENV === 'production') {
   securityHeaders.push({
     key: 'Strict-Transport-Security',
     value: 'max-age=31536000; includeSubDomains',
+  })
+}
+
+if (isBeta) {
+  securityHeaders.push({
+    key: 'X-Robots-Tag',
+    value: 'noindex, nofollow, noarchive',
   })
 }
 

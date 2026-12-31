@@ -89,7 +89,7 @@ export default function SignUpForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} inert={!isMounted}>
         <div className='space-y-6'>
           <FormField
             control={control}

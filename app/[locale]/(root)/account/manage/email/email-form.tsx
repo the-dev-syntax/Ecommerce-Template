@@ -70,6 +70,7 @@ export const EmailForm = () => {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
+        inert={!isMounted}
         className='flex flex-col gap-5'
       >
         <div className='flex flex-col gap-5'>

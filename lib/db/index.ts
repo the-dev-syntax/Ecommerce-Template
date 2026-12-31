@@ -15,12 +15,21 @@ export const connectToDatabase = async (
   if (cached.conn) return cached.conn
 
   if (!MONGODB_URI) throw new Error('MONGODB_URI is missing')
-  assertMongoDatabaseName(MONGODB_URI)
+  const expectedDatabase = assertMongoDatabaseName(MONGODB_URI)
 
-  cached.promise ??= mongoose.connect(MONGODB_URI).catch((error) => {
-    cached.promise = null
-    throw error
-  })
+  cached.promise ??= mongoose
+    .connect(MONGODB_URI, { dbName: expectedDatabase })
+    .then(async (connected) => {
+      if (connected.connection.name !== expectedDatabase) {
+        await connected.disconnect()
+        throw new Error('Database connection does not match the configured database')
+      }
+      return connected
+    })
+    .catch((error) => {
+      cached.promise = null
+      throw error
+    })
   cached.conn = await cached.promise
 
   return cached.conn

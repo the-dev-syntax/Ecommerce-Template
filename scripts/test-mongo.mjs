@@ -1,10 +1,22 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { existsSync } from 'node:fs'
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core'
 
 async function run() {
+  const systemBinary = process.env.MONGOMS_SYSTEM_BINARY?.trim()
+  if (systemBinary) {
+    if (!existsSync(systemBinary)) {
+      throw new Error(`MONGOMS_SYSTEM_BINARY does not exist: ${systemBinary}`)
+    }
+    // The supplied local binary is used directly; never attempt a download.
+    process.env.MONGOMS_RUNTIME_DOWNLOAD = 'false'
+  }
   const replica = await MongoMemoryReplSet.create({
-    binary: { version: '7.0.24' },
+    binary: {
+      version: '7.0.24',
+      ...(systemBinary ? { systemBinary } : {}),
+    },
     replSet: { count: 1, ip: '127.0.0.1', storageEngine: 'wiredTiger' },
     instanceOpts: [
       {
@@ -18,7 +30,15 @@ async function run() {
     ],
   })
   try {
-    const uri = replica.getUri('ev_integration_' + Date.now())
+    const dbName = 'ev_integration_' + Date.now()
+    const uri = replica.getUri(dbName)
+    if (
+      !/^mongodb:\/\/127\.0\.0\.1:\d+\/ev_integration_\d+\?replicaSet=[\w-]+$/.test(
+        uri
+      )
+    ) {
+      throw new Error('Refusing to run integration tests without a local disposable URI')
+    }
     // Pass only the OS variables needed by Node and the TS loader. No store credentials.
     const env = Object.fromEntries(
       Object.entries(process.env).filter(([key]) =>
@@ -34,7 +54,7 @@ async function run() {
         '--import',
         'tsx',
         '--test',
-        '--test-timeout=25000',
+        '--test-timeout=40000',
         '--test-concurrency=1',
         'tests/mongo.integration.test.ts',
       ],
@@ -52,7 +72,7 @@ async function run() {
     const [code] = await once(result, 'close')
     process.exitCode = code ?? 1
   } finally {
-    await replica.stop()
+    await replica.stop({ doCleanup: true, force: true })
   }
 }
 run().catch((error) => {

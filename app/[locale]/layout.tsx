@@ -16,6 +16,7 @@ import {
   hexToHsl,
 } from '@/lib/colors'
 import { getSiteUrl } from '@/lib/env'
+import { isBetaDeployment } from '@/lib/deployment-profile'
 import { absoluteSiteUrl, resolveOgImage } from '@/lib/seo-url'
 import { resolveCurrency } from '@/lib/currency'
 import { auth } from '@/auth'
@@ -48,6 +49,7 @@ export async function generateMetadata(props: {
   const siteUrl = getSiteUrl(url)
   const ogImage = resolveOgImage(seo.ogImage)
   const icon = setting.brand.favicon || '/favicon.ico'
+  const isBeta = isBetaDeployment()
 
   return {
     title: {
@@ -61,14 +63,23 @@ export async function generateMetadata(props: {
       icon,
       apple: '/icons/apple-touch-icon.png',
     },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-      },
-    },
+    robots: isBeta
+      ? {
+          index: false,
+          follow: false,
+          googleBot: {
+            index: false,
+            follow: false,
+          },
+        }
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+          },
+        },
     // --- Open Graph (for Facebook, Pinterest, etc.) ---
     // Each public route sets its own canonical and page-level Open Graph data;
     // this layout only supplies defaults for routes that do not.
@@ -140,6 +151,7 @@ export default async function AppLayout({
     setting.brand.accentColor
   )
   const primaryHsl = hexToHsl(setting.brand.primaryColor) ?? '203 61% 32%'
+  const isBeta = isBetaDeployment()
 
   const siteUrl = getSiteUrl(setting.site.url)
   const logoUrl = absoluteSiteUrl(
@@ -209,6 +221,18 @@ export default async function AppLayout({
             setting={{ ...setting, currency }}
             ownerId={ownerId}
           >
+            {isBeta && (
+              <div
+                role='status'
+                className='bg-primary px-3 py-2 text-center text-xs font-medium text-primary-foreground'
+              >
+                {locale === 'ar'
+                  ? 'نسخة تجريبية فقط — لا توجد مدفوعات أو طلبات حقيقية'
+                  : locale === 'fr'
+                    ? 'Site de test uniquement — aucun paiement ni envoi réel'
+                    : 'Test store only — no real payments or deliveries'}
+              </div>
+            )}
             {children}
             <StructuredData data={structuredData} />
             <CookieConsentBanner />

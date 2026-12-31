@@ -1,3 +1,6 @@
+import { validateBetaMongoUri } from './beta-guard'
+import { isBetaDeployment } from './deployment-profile'
+
 /**
  * MongoDB connection strings without a database path silently connect to the
  * default `test` database and Mongoose autoIndex creates empty collections
@@ -19,12 +22,18 @@ export function getMongoDatabaseName(uri: string): string | null {
   }
 }
 
-export function assertMongoDatabaseName(uri: string): string {
+export function assertMongoDatabaseName(
+  uri: string,
+  beta = isBetaDeployment()
+): string {
   const name = getMongoDatabaseName(uri)
   if (!name) {
     throw new Error(
       'MONGODB_URI must include the database name in the path (for example mongodb+srv://user:pass@cluster/your-database?appName=Cluster0). A URI without a database name silently connects to the default "test" database.'
     )
+  }
+  if (beta) {
+    return validateBetaMongoUri(uri).database
   }
   return name
 }

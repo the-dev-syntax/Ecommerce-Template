@@ -7,6 +7,8 @@ test('concurrent callers share one attempt and can retry after rejection', async
   let attempts = 0
   t.mock.method(mongoose, 'connect', async () => {
     if (++attempts === 1) throw new Error('offline')
+    // Real Mongoose sets connection.name from the pinned dbName on connect.
+    ;(mongoose.connection as unknown as { name?: string }).name = 'test'
     return mongoose
   })
   const connect = () => connectToDatabase('mongodb://localhost/test')

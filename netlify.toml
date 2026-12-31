@@ -1,0 +1,21 @@
+[build]
+  command = "node --import tsx scripts/beta-guard.ts && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+  DEPLOY_TARGET = "beta"
+  NEXT_PUBLIC_DEPLOY_TARGET = "beta"
+  NEXT_PUBLIC_SITE_URL = "https://beta.hdhderma.com"
+  NEXT_PUBLIC_BASE_URL = "https://beta.hdhderma.com/"
+  TRUSTED_IP_HEADER = "x-nf-client-connection-ip"
+  AUTH_TRUST_HOST = "true"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

@@ -851,9 +851,11 @@ test('isolated MongoDB replica set', { skip: !uri }, async (t) => {
   )
   const accountId = new mongoose.Types.ObjectId()
   const sent: { email: string; token: string }[] = []
+  const resetMessages: { email: string; resetLink: string }[] = []
+  let sessionUserId = String(accountId)
   const noop = async () => {}
   stub('../auth', {
-    auth: async () => ({ user: { id: String(accountId), name: 'Buyer' } }),
+    auth: async () => ({ user: { id: sessionUserId, name: 'Buyer' } }),
   })
   stub('../lib/actions/setting.actions', {
     getSetting: async () => ({ common: { pageSize: 10 }, features: { browsingHistory: true } }),
@@ -866,11 +868,15 @@ test('isolated MongoDB replica set', { skip: !uri }, async (t) => {
     checkAndSetEmailRateLimit: noop,
     incrementIPEmailTokenAttempt: noop,
     resetIPAttempt: noop,
+    limitPasswordResetRequests: noop,
     limitPasswordResetConfirm: noop,
   })
   stub('../emails', {
     sendVerificationEmail: async (message: (typeof sent)[number]) => {
       sent.push(message)
+    },
+    sendPasswordResetEmail: async (message: (typeof resetMessages)[number]) => {
+      resetMessages.push(message)
     },
   })
   const account = await import('../lib/actions/user.actions')
@@ -954,6 +960,172 @@ test('isolated MongoDB replica set', { skip: !uri }, async (t) => {
           !saved.passwordResetToken
       )
       assert.equal((await account.resetPassword(input)).success, false)
+    }
+  )
+  await t.test(
+    'registration hashes passwords, verifies OTP, authenticates and enforces case-insensitive uniqueness',
+    async () => {
+      const rawEmail = 'Registration.User@Example.COM'
+      const email = 'registration.user@example.com'
+      const password = 'Register-Pass-1!'
+      const sentBefore = sent.length
+      const registered = await account.registerUser({
+        name: 'New Customer',
+        email: rawEmail,
+        password,
+        confirmPassword: password,
+        termsAccepted: true,
+      })
+      assert.equal(registered.success, true)
+      const saved = await User.findOne({ email })
+        .collation({ locale: 'en', strength: 2 })
+        .select('+password +verificationToken +verificationTokenExpires')
+        .orFail()
+      assert.equal(saved.email, email)
+      assert.equal(saved.emailVerified, null)
+      assert.equal(typeof saved.password, 'string')
+      assert.notEqual(saved.password, password)
+      assert.equal(await bcrypt.compare(password, saved.password!), true)
+      assert.ok(saved.verificationToken)
+      assert.ok(
+        saved.verificationTokenExpires &&
+          new Date(saved.verificationTokenExpires).getTime() > Date.now()
+      )
+      assert.equal(sent.length, sentBefore + 1)
+      const verification = sent[sent.length - 1]
+      assert.equal(verification.email, email)
+      assert.match(verification.token, /^\d{6}$/)
+      const crypto = await import('node:crypto')
+      assert.equal(
+        crypto.createHash('sha256').update(verification.token).digest('hex'),
+        saved.verificationToken
+      )
+
+      sessionUserId = String(saved._id)
+      const wrongCode = verification.token === '000000' ? '111111' : '000000'
+      assert.equal((await account.verifyEmailOtp(wrongCode)).success, false)
+      assert.equal(
+        (await User.findById(saved._id).orFail()).emailVerified,
+        null
+      )
+      assert.equal((await account.verifyEmailOtp(verification.token)).success, true)
+      const verified = await User.findById(saved._id)
+        .select('+verificationToken +verificationTokenExpires')
+        .orFail()
+      assert.ok(verified.emailVerified instanceof Date)
+      assert.ok(!verified.verificationToken)
+      assert.ok(!verified.verificationTokenExpires)
+
+      const authenticated = await User.authenticate(rawEmail, password)
+      assert.equal(authenticated?.id, String(saved._id))
+      assert.equal(await User.authenticate(email, 'Wrong-Password-9!'), null)
+      assert.equal(await User.authenticate(email, 'Wrong-Password-9!'), null)
+
+      // Verified duplicate registration is enumeration-safe and creates no account.
+      const duplicate = await account.registerUser({
+        name: 'Duplicate',
+        email: 'REGISTRATION.USER@example.com',
+        password: 'Another-Pass-2@',
+        confirmPassword: 'Another-Pass-2@',
+        termsAccepted: true,
+      })
+      assert.equal(duplicate.success, true)
+      assert.equal(sent.length, sentBefore + 1)
+      assert.equal(
+        await User.countDocuments({ email }).collation({
+          locale: 'en',
+          strength: 2,
+        }),
+        1
+      )
+      await assert.rejects(
+        async () => {
+          await User.collection.insertOne({
+            name: 'Duplicate',
+            email: 'REGISTRATION.USER@example.com',
+            password: 'not-a-real-hash',
+          })
+        },
+        /E11000|duplicate key/i
+      )
+      sessionUserId = String(accountId)
+    }
+  )
+  await t.test(
+    'password recovery request stores hash/expiry, uses beta link and invalidates sessions',
+    async () => {
+      const previousSiteUrl = process.env.NEXT_PUBLIC_SITE_URL
+      process.env.NEXT_PUBLIC_SITE_URL = 'https://beta.hdhderma.com'
+      try {
+        const crypto = await import('node:crypto')
+        const { checkTokenVersion } = await import('../lib/session-revocation')
+        const before = await User.findById(accountId)
+          .select('+passwordResetToken +passwordResetExpires +password')
+          .orFail()
+        const beforeVersion = before.tokenVersion ?? 0
+        const oldPassword = 'Test-local-234!'
+        assert.equal(await bcrypt.compare(oldPassword, before.password!), true)
+        assert.equal(await User.authenticate('updated@example.com', oldPassword).then(Boolean), true)
+
+        const resetBefore = resetMessages.length
+        const requested = await account.requestPasswordReset({
+          email: '  UPDATED@Example.COM  ',
+        })
+        assert.equal(requested.success, true)
+        assert.equal(resetMessages.length, resetBefore + 1)
+        const message = resetMessages[resetMessages.length - 1]
+        assert.equal(message.email, 'updated@example.com')
+        const link = new URL(message.resetLink)
+        assert.equal(link.origin, 'https://beta.hdhderma.com')
+        assert.equal(link.pathname, '/reset-password')
+        const token = link.searchParams.get('token')
+        assert.match(token ?? '', /^[0-9a-f]{64}$/)
+        const requestedUser = await User.findById(accountId)
+          .select('+passwordResetToken +passwordResetExpires')
+          .orFail()
+        assert.equal(
+          requestedUser.passwordResetToken,
+          crypto.createHash('sha256').update(token!).digest('hex')
+        )
+        const expiresIn = new Date(requestedUser.passwordResetExpires!).getTime() - Date.now()
+        assert.ok(expiresIn > 29 * 60 * 1000 && expiresIn <= 30 * 60 * 1000 + 5000)
+        assert.equal(requestedUser.tokenVersion ?? 0, beforeVersion)
+
+        const newPassword = 'Reset-Integration-2@'
+        const reset = await account.resetPassword({
+          token: token!,
+          newPassword,
+          confirmPassword: newPassword,
+        })
+        assert.equal(reset.success, true)
+        const after = await User.findById(accountId)
+          .select('+passwordResetToken +passwordResetExpires +password')
+          .orFail()
+        assert.ok(!after.passwordResetToken)
+        assert.ok(!after.passwordResetExpires)
+        assert.ok(after.passwordChangedAt instanceof Date)
+        assert.equal(after.tokenVersion, beforeVersion + 1)
+        assert.equal(
+          checkTokenVersion(beforeVersion, after.tokenVersion),
+          'revoked'
+        )
+        assert.equal(await bcrypt.compare(newPassword, after.password!), true)
+        assert.equal(await User.authenticate('updated@example.com', oldPassword), null)
+        assert.equal(
+          (await User.authenticate('UPDATED@example.com', newPassword))?.id,
+          String(accountId)
+        )
+        const reused = await account.resetPassword({
+          token: token!,
+          newPassword: 'Reuse-Attempt-3#',
+          confirmPassword: 'Reuse-Attempt-3#',
+        })
+        assert.equal(reused.success, false)
+        assert.equal(await User.authenticate('updated@example.com', newPassword).then(Boolean), true)
+      } finally {
+        if (previousSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL
+        else process.env.NEXT_PUBLIC_SITE_URL = previousSiteUrl
+      }
     }
   )
   await t.test(

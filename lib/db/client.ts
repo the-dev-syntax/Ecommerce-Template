@@ -1,6 +1,7 @@
 // this is a client to connect to MongoDb 
 // This approach is taken from https://github.com/vercel/next.js/tree/canary/examples/with-mongodb
 import { MongoClient, ServerApiVersion } from 'mongodb'
+import { assertMongoDatabaseName } from '../mongo-uri'
 
 const options = {
   serverApi: {
@@ -28,8 +29,15 @@ if (!globalWithMongo._mongoClientPromise) {
     // This prevents build failures when env vars aren't available
     clientPromise = new Promise(() => {}) as Promise<MongoClient>
   } else {
+    const dbName = assertMongoDatabaseName(uri)
     const client = new MongoClient(uri, options)
-    globalWithMongo._mongoClientPromise = client.connect()
+    globalWithMongo._mongoClientPromise = client.connect().then(async (connected) => {
+      if (connected.db().databaseName !== dbName) {
+        await connected.close()
+        throw new Error('Database connection does not match the configured database')
+      }
+      return connected
+    })
     clientPromise = globalWithMongo._mongoClientPromise
   }
 } else {

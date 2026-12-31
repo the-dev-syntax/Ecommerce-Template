@@ -86,7 +86,10 @@ test('failed stock check aborts the transaction containing the new order', async
 })
 
 test('expiry sweep skips a hold extended between selection and claim', async (t) => {
-  t.mock.method(mongoose, 'connect', async () => mongoose)
+  t.mock.method(mongoose, 'connect', async () => {
+    ;(mongoose.connection as unknown as { name?: string }).name = 'test'
+    return mongoose
+  })
   const previous = process.env.MONGODB_URI
   process.env.MONGODB_URI = 'mongodb://localhost/test'
   t.after(() => {

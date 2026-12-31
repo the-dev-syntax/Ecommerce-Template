@@ -1,0 +1,10 @@
+{
+  "target": "beta",
+  "siteOrigin": "https://beta.hdhderma.com",
+  "mongoHost": "cluster0.w8tguoc.mongodb.net",
+  "mongoDatabase": "test",
+  "redisHost": "touching-seasnail-239297.upstash.io",
+  "testEmail": "contact@hdhderma.com",
+  "netlifySiteName": "naqaa-hdhderma-beta",
+  "netlifySiteId": "9a2c5338-8125-4645-95f8-fb7176b97a6b"
+}

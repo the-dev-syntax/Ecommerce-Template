@@ -100,7 +100,7 @@ export default function CredentialsSignInForm() {
         <VerificationMessage isVerified={isVerified} />
       </Suspense>
       <Form {...form}>
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={handleSubmit(onSubmit)} inert={!isMounted}>
           <input type='hidden' name='callbackUrl' value={callbackUrl} />
           <div className='space-y-6'>
             <FormField

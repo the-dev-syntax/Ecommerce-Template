@@ -26,6 +26,11 @@ test('auth and password forms cannot natively submit before hydration', () => {
       /disabled=\{!isMounted \|\|/,
       `${relativePath}: submit button must be disabled until mounted`
     )
+    assert.match(
+      source,
+      /inert=\{!isMounted\}/,
+      `${relativePath}: form must be inert until mounted to block implicit Enter submission`
+    )
   }
 })
 
