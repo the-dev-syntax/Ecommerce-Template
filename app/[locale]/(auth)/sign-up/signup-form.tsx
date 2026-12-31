@@ -24,6 +24,7 @@ import useSettingStore from '@/hooks/use-setting-store'
 import { useLocale, useTranslations } from 'next-intl'
 import { localizedPath } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/checkbox'
+import useIsMounted from '@/hooks/use-is-mounted'
 
 
 const signUpDefaultValues = {
@@ -48,7 +49,8 @@ export default function SignUpForm() {
     defaultValues: signUpDefaultValues,
   })
 
-  const { control, handleSubmit } = form
+  const { control, handleSubmit, formState } = form
+  const isMounted = useIsMounted()
 
   const onSubmit = async (data: IUserSignUp) => {
     try {
@@ -182,7 +184,12 @@ export default function SignUpForm() {
             )}
           />
           <div>
-            <Button type='submit'>{tForm('Sign Up')}</Button>
+            <Button
+              type={isMounted ? 'submit' : 'button'}
+              disabled={!isMounted || formState.isSubmitting}
+            >
+              {tForm('Sign Up')}
+            </Button>
           </div>
           <Separator className='mb-4' />
           <div className='text-sm'>

@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input'
 import { updateUserEmail } from '@/lib/actions/user.actions'
 import { UserEmailSchema } from '@/lib/validator'
 import { IUserEmail } from '@/types'
+import useIsMounted from '@/hooks/use-is-mounted'
 
 
 
@@ -29,6 +30,7 @@ export const EmailForm = () => {
   const router = useRouter()
   const { data: session } = useSession()
   const { toast } = useToast()
+  const isMounted = useIsMounted()
   
   const form = useForm<IUserEmail>({
     resolver: zodResolver(UserEmailSchema),
@@ -112,9 +114,9 @@ export const EmailForm = () => {
         </div>
 
         <Button
-          type='submit'
+          type={isMounted ? 'submit' : 'button'}
           size='lg'
-          disabled={form.formState.isSubmitting}
+          disabled={!isMounted || form.formState.isSubmitting}
           className='button col-span-2 w-full'
         >
           {form.formState.isSubmitting ? tProduct('Submitting') : tProduct('Save Changes')}

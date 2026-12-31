@@ -327,6 +327,7 @@ const UserName = z
   .max(50, { message: 'Username must be at most 50 characters' })
 const Email = z
   .string()
+  .trim()
   .min(1, 'Email is required')
   .max(254, 'Email is too long')
   .email('Email is invalid')

@@ -101,11 +101,30 @@ export const generateId = () => nanoid()
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const formatError = (error: any): string => {
   if (error.name === 'ZodError') {
-    const fieldErrors = Object.keys(error.errors).map((field) => {
-      const errorMessage = error.errors[field].message
-      return `${error.errors[field].path}: ${errorMessage}` // field: errorMessage
-    })
-    return fieldErrors.join('. ')
+    // Zod 4 exposes `issues`; `errors` only exists on older Zod 3 objects.
+    const issues: unknown[] = Array.isArray(error.issues)
+      ? error.issues
+      : Array.isArray(error.errors)
+        ? error.errors
+        : error.errors && typeof error.errors === 'object'
+          ? Object.values(error.errors)
+          : []
+    type IssueLike = { message: string; path?: unknown }
+    const fieldErrors = issues
+      .filter(
+        (issue): issue is IssueLike =>
+          !!issue &&
+          typeof issue === 'object' &&
+          typeof (issue as { message?: unknown }).message === 'string'
+      )
+      .map((issue) => {
+        const rawPath = issue.path
+        const path = Array.isArray(rawPath)
+          ? rawPath.join('.')
+          : String(rawPath ?? '')
+        return `${path}: ${issue.message}`
+      })
+    return fieldErrors.join('. ') || 'Invalid input'
   } else if (error.name === 'ValidationError') {
     const fieldErrors = Object.keys(error.errors).map((field) => {
       const errorMessage = error.errors[field].message

@@ -1,10 +1,12 @@
 'use client'
 
+import { useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/hooks/use-toast'
+import useIsMounted from '@/hooks/use-is-mounted'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +26,8 @@ export function ResetPasswordForm({ token }: { token: string }) {
   const t = useTranslations()
   const router = useRouter()
   const { toast } = useToast()
+  const isMounted = useIsMounted()
+  const submittingRef = useRef(false)
 
   const form = useForm<IResetPassword>({
     resolver: zodResolver(ResetPasswordSchema),
@@ -35,19 +39,31 @@ export function ResetPasswordForm({ token }: { token: string }) {
   })
 
   async function onSubmit(values: IResetPassword) {
-    const res = await resetPassword(values)
+    // Guard against rapid double-clicks/Enter before React disables the button.
+    if (submittingRef.current) return
+    submittingRef.current = true
+    try {
+      const res = await resetPassword(values)
 
-    if (!res.success) {
-      return toast({
-        variant: 'destructive',
+      if (!res.success) {
+        return toast({
+          variant: 'destructive',
+          description: res.message,
+        })
+      }
+
+      toast({
         description: res.message,
       })
+      router.push('/sign-in')
+    } catch {
+      toast({
+        variant: 'destructive',
+        description: t('Something went wrong, please try again'),
+      })
+    } finally {
+      submittingRef.current = false
     }
-
-    toast({
-      description: res.message,
-    })
-    router.push('/sign-in')
   }
 
   return (
@@ -99,9 +115,9 @@ export function ResetPasswordForm({ token }: { token: string }) {
         />
 
         <Button
-          type='submit'
+          type={isMounted ? 'submit' : 'button'}
           size='lg'
-          disabled={form.formState.isSubmitting}
+          disabled={!isMounted || form.formState.isSubmitting}
           className='button w-full'
         >
           {form.formState.isSubmitting

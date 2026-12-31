@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/hooks/use-toast'
+import useIsMounted from '@/hooks/use-is-mounted'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +25,8 @@ import { IRequestPasswordReset } from '@/types'
 export function ForgotPasswordForm() {
   const t = useTranslations()
   const { toast } = useToast()
+  const isMounted = useIsMounted()
+  const submittingRef = useRef(false)
   const [sent, setSent] = useState(false)
 
   const form = useForm<IRequestPasswordReset>({
@@ -34,16 +37,28 @@ export function ForgotPasswordForm() {
   })
 
   async function onSubmit(values: IRequestPasswordReset) {
-    const res = await requestPasswordReset(values)
+    // Guard against rapid double-clicks/Enter before React disables the button.
+    if (submittingRef.current) return
+    submittingRef.current = true
+    try {
+      const res = await requestPasswordReset(values)
 
-    if (!res.success) {
-      return toast({
+      if (!res.success) {
+        return toast({
+          variant: 'destructive',
+          description: res.message,
+        })
+      }
+
+      setSent(true)
+    } catch {
+      toast({
         variant: 'destructive',
-        description: res.message,
+        description: t('Something went wrong, please try again'),
       })
+    } finally {
+      submittingRef.current = false
     }
-
-    setSent(true)
   }
 
   if (sent) {
@@ -90,9 +105,9 @@ export function ForgotPasswordForm() {
         />
 
         <Button
-          type='submit'
+          type={isMounted ? 'submit' : 'button'}
           size='lg'
-          disabled={form.formState.isSubmitting}
+          disabled={!isMounted || form.formState.isSubmitting}
           className='button w-full'
         >
           {form.formState.isSubmitting

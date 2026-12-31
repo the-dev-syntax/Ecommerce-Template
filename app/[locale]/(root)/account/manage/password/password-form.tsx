@@ -20,11 +20,13 @@ import { Input } from '@/components/ui/input'
 import { updateUserPassword } from '@/lib/actions/user.actions'
 import { ChangePasswordSchema } from '@/lib/validator'
 import { IChangePassword } from '@/types'
+import useIsMounted from '@/hooks/use-is-mounted'
 
 export function PasswordForm() {
   const t = useTranslations()
   const router = useRouter()
   const { toast } = useToast()
+  const isMounted = useIsMounted()
 
   const form = useForm<IChangePassword>({
     resolver: zodResolver(ChangePasswordSchema),
@@ -127,9 +129,9 @@ export function PasswordForm() {
         />
 
         <Button
-          type='submit'
+          type={isMounted ? 'submit' : 'button'}
           size='lg'
-          disabled={form.formState.isSubmitting}
+          disabled={!isMounted || form.formState.isSubmitting}
           className='button col-span-2 w-full'
         >
           {form.formState.isSubmitting

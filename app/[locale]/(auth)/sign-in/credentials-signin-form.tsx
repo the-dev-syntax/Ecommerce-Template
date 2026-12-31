@@ -21,6 +21,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { UserSignInSchema } from '@/lib/validator'
 import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import useSettingStore from '@/hooks/use-setting-store'
+import useIsMounted from '@/hooks/use-is-mounted'
 import { useTranslations } from 'next-intl'
 import { safeCallbackUrl } from '@/lib/utils'
 import { Suspense } from 'react'
@@ -57,13 +58,14 @@ export default function CredentialsSignInForm() {
 
   const { setting: { site } } = useSettingStore()
   const t = useTranslations()
+  const isMounted = useIsMounted()
 
   const form = useForm<IUserSignIn>({
     resolver: zodResolver(UserSignInSchema),   // zod validation
     defaultValues: signInDefaultValues,
   })
 
-  const { control, handleSubmit } = form
+  const { control, handleSubmit, formState } = form
 
   const onSubmit = async (data: IUserSignIn) => {
     try {
@@ -152,7 +154,12 @@ export default function CredentialsSignInForm() {
             />
 
             <div>
-              <Button type='submit'>{t('Sign In')}</Button>
+              <Button
+                type={isMounted ? 'submit' : 'button'}
+                disabled={!isMounted || formState.isSubmitting}
+              >
+                {t('Sign In')}
+              </Button>
             </div>
             <div className='text-sm text-end'>
               <Link href='/forgot-password' className='underline'>

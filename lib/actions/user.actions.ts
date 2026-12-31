@@ -293,8 +293,11 @@ export async function requestPasswordReset(values: IRequestPasswordReset) {
           email: user.email,
           resetLink,
         })
-      } catch {
-        logger.error('Password reset email failed')
+      } catch (error) {
+        logger.error(
+          'Password reset email failed:',
+          error instanceof Error ? error.name : 'Unknown error'
+        )
       }
     }
 
